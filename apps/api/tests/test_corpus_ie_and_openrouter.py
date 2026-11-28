@@ -25,12 +25,14 @@ from app.services.corpus_ie import create_or_extract_autonomous_investigation, e
 from app.tools.remote_sensing import (
     OpenRouterCaptioningAdapter,
     OpenRouterChangeVqaAdapter,
+    OpenRouterGroundingAdapter,
     OpenRouterOpticalSarAdapter,
     OpenRouterVisionVqaAdapter,
 )
 from app.tools.types import (
     CaptioningParameters,
     ChangeVqaParameters,
+    GroundingParameters,
     OpticalSarParameters,
     ToolExecutionContext,
     ToolExecutionStatus,
@@ -355,6 +357,23 @@ class CorpusIeAndOpenRouterTests(unittest.TestCase):
             self.assertEqual(chg.answer, "Coastal basin comparison result.")
             self.assertEqual(sar.status, ToolExecutionStatus.SUCCEEDED)
             self.assertEqual(sar.summary, "Coastal basin comparison result.")
+
+            with (
+                patch("app.tools.remote_sensing.get_settings", return_value=settings),
+                patch(
+                    "app.services.openrouter.httpx.post",
+                    return_value=_FakeResponse(
+                        200,
+                        {"choices": [{"message": {"content": '{"boxes": [{"x1_pct": 25, "y1_pct": 25, "x2_pct": 75, "y2_pct": 75}]}'}}]},
+                    ),
+                ),
+            ):
+                grd = OpenRouterGroundingAdapter().execute(
+                    GroundingParameters(target="bridge"),
+                    ToolExecutionContext(input_paths=(img1,)),
+                )
+            self.assertEqual(grd.status, ToolExecutionStatus.SUCCEEDED)
+            self.assertEqual((grd.boxes[0].x_min, grd.boxes[0].x_max), (1.0, 3.0))
 
 
 if __name__ == "__main__":

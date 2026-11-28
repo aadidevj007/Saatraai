@@ -10,6 +10,7 @@ from app.tools.remote_sensing import (
     GeoChatVqaAdapter,
     OpenRouterCaptioningAdapter,
     OpenRouterChangeVqaAdapter,
+    OpenRouterGroundingAdapter,
     OpenRouterOpticalSarAdapter,
     OpenRouterVisionVqaAdapter,
 )
@@ -40,6 +41,7 @@ def get_tool_registry() -> ToolRegistry:
         ("vqa-openrouter-vision", "openrouter/multimodal-vlm", "openrouter-v1", ToolTaskType.VQA, {ImageModality.OPTICAL, ImageModality.MULTISPECTRAL, ImageModality.SAR}, {InputConfiguration.SINGLE_IMAGE}, VqaParameters, VqaToolOutput, OpenRouterVisionVqaAdapter()),
         ("image-captioning", "openrouter/multimodal-vlm", "openrouter-v1", ToolTaskType.CAPTIONING, {ImageModality.OPTICAL, ImageModality.MULTISPECTRAL, ImageModality.SAR}, {InputConfiguration.SINGLE_IMAGE}, CaptioningParameters, CaptioningToolOutput, OpenRouterCaptioningAdapter()),
         ("visual-grounding", "MBZUAI/geochat-7B", "geochat-7B", ToolTaskType.GROUNDING, {ImageModality.OPTICAL, ImageModality.MULTISPECTRAL}, {InputConfiguration.SINGLE_IMAGE}, GroundingParameters, GroundingToolOutput, GeoChatGroundingAdapter()),
+        ("visual-grounding-openrouter", "openrouter/multimodal-vlm", "openrouter-v1", ToolTaskType.GROUNDING, {ImageModality.OPTICAL, ImageModality.MULTISPECTRAL, ImageModality.SAR}, {InputConfiguration.SINGLE_IMAGE}, GroundingParameters, GroundingToolOutput, OpenRouterGroundingAdapter()),
         ("bi-temporal-evidence-preflight", "deterministic-raster-preflight", "1.0.0", ToolTaskType.CHANGE_DETECTION, {ImageModality.OPTICAL, ImageModality.MULTISPECTRAL, ImageModality.SAR}, {InputConfiguration.BI_TEMPORAL_PAIR}, EvidencePreflightParameters, BiTemporalEvidenceOutput, BiTemporalEvidencePreflightAdapter()),
         ("bi-temporal-change-vqa", "openrouter/multimodal-vlm", "openrouter-v1", ToolTaskType.CHANGE_VQA, {ImageModality.OPTICAL, ImageModality.MULTISPECTRAL, ImageModality.SAR}, {InputConfiguration.BI_TEMPORAL_PAIR}, ChangeVqaParameters, ChangeVqaToolOutput, OpenRouterChangeVqaAdapter()),
         ("optical-sar-fusion", "openrouter/multimodal-vlm", "openrouter-v1", ToolTaskType.OPTICAL_SAR, {ImageModality.OPTICAL, ImageModality.MULTISPECTRAL, ImageModality.SAR}, {InputConfiguration.CROSS_MODAL_PAIR}, OpticalSarParameters, OpticalSarToolOutput, OpenRouterOpticalSarAdapter()),

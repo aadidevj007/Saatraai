@@ -244,3 +244,83 @@ def openrouter_analyze_image(
 ) -> str:
     """Analyze a single raster or optical scene with an OpenRouter multimodal model."""
     return openrouter_analyze_images(api_key, model, [image_path], question, timeout=timeout)
+
+
+def openrouter_ground_image(
+    api_key: str,
+    model: str,
+    image_path: Path,
+    target: str,
+    *,
+    timeout: float = 45.0,
+) -> list[dict[str, float | None]]:
+    """Locate a visual target via OpenRouter vision and return pixel bounding boxes."""
+    from ml.grounding.geochat import parse_grounding_boxes
+
+    with TemporaryDirectory() as workspace:
+        prepared = prepare_rgb_image(image_path, workspace)
+        encoded = base64.b64encode(prepared.path.read_bytes()).decode("ascii")
+        width, height = prepared.width, prepared.height
+
+    prompt = (
+        f"Locate '{target.strip()}' in this image. Return ONLY a JSON object with a 'boxes' array of objects "
+        "having percentage coordinates (0 to 100 from top-left): "
+        '{"boxes": [{"x1_pct": 10, "y1_pct": 20, "x2_pct": 60, "y2_pct": 80}]}.'
+    )
+    last_error: Exception | None = None
+    for candidate_model in _candidate_models(model):
+        body: dict[str, Any] = {
+            "model": candidate_model,
+            "temperature": 0.0,
+            "messages": [
+                {
+                    "role": "system",
+                    "content": "You localize objects in Earth-observation and aerial imagery using normalized 0-100 coordinates.",
+                },
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": prompt},
+                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
+                    ],
+                },
+            ],
+        }
+        try:
+            payload = _post_chat(api_key, body, timeout)
+            raw_text = _extract_message_text(payload)
+            tag_boxes = parse_grounding_boxes(raw_text, width, height)
+            if tag_boxes:
+                return tag_boxes
+            parsed = json.loads(_strip_json_fences(raw_text))
+            items = parsed.get("boxes") if isinstance(parsed, dict) else None
+            if isinstance(items, list):
+                boxes: list[dict[str, float | None]] = []
+                for item in items:
+                    if not isinstance(item, dict):
+                        continue
+                    x1 = float(item.get("x1_pct", item.get("x_min", 0)))
+                    y1 = float(item.get("y1_pct", item.get("y_min", 0)))
+                    x2 = float(item.get("x2_pct", item.get("x_max", 0)))
+                    y2 = float(item.get("y2_pct", item.get("y_max", 0)))
+                    left, right = sorted((max(0.0, min(100.0, x1)), max(0.0, min(100.0, x2))))
+                    top, bottom = sorted((max(0.0, min(100.0, y1)), max(0.0, min(100.0, y2))))
+                    if right > left and bottom > top:
+                        boxes.append(
+                            {
+                                "x_min": left * width / 100,
+                                "y_min": top * height / 100,
+                                "x_max": right * width / 100,
+                                "y_max": bottom * height / 100,
+                                "angle_degrees": None,
+                            }
+                        )
+                if boxes:
+                    return boxes
+            last_error = ValueError("OpenRouter returned no valid grounding boxes")
+        except (ModelUnavailableError, ValueError, TypeError, json.JSONDecodeError) as error:
+            last_error = error
+
+    if isinstance(last_error, ModelUnavailableError):
+        raise last_error
+    raise ValueError("OpenRouter returned no valid grounding boxes") from last_error

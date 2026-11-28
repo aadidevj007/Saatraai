@@ -182,3 +182,36 @@ class OpenRouterOpticalSarAdapter(_OpenRouterBaseAdapter):
         )
         result = self._run_openrouter(2, prompt, context)
         return result if isinstance(result, NotImplementedToolOutput) else OpticalSarToolOutput(summary=result)
+
+
+class OpenRouterGroundingAdapter(ModelAdapter):
+    tool_name = "visual-grounding-openrouter"
+    tool_version = "openrouter-v1"
+
+    def execute(self, parameters: GroundingParameters, context: ToolExecutionContext | None = None):
+        from app.services.openrouter import openrouter_ground_image
+
+        settings = get_settings()
+        if not settings.openrouter_api_key:
+            return NotImplementedToolOutput(
+                tool_name=self.tool_name,
+                tool_version=self.tool_version,
+                message="OPENROUTER_API_KEY is not configured; OpenRouter visual grounding is unavailable",
+            )
+        if context is None or len(context.input_paths) != 1:
+            raise ValueError("visual-grounding-openrouter requires one resolved input image")
+        try:
+            boxes = openrouter_ground_image(
+                settings.openrouter_api_key,
+                settings.openrouter_model,
+                context.input_paths[0],
+                parameters.target,
+                timeout=settings.openrouter_timeout_seconds,
+            )
+            return GroundingToolOutput(boxes=boxes)
+        except ModelUnavailableError as error:
+            return NotImplementedToolOutput(
+                tool_name=self.tool_name,
+                tool_version=self.tool_version,
+                message=str(error),
+            )
