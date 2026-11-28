@@ -22,6 +22,10 @@ export default function ModelsPage() {
   const geochatState = geochatService?.state;
   const geochatDetail = geochatService?.detail;
 
+  const openrouterService = statusQuery.data?.services.find((s) => s.id === 'model_openrouter');
+  const openrouterState = openrouterService?.state;
+  const openrouterDetail = openrouterService?.detail;
+
   return (
     <div className="mx-auto max-w-5xl px-6 py-7">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -33,18 +37,32 @@ export default function ModelsPage() {
             Registered analysis tools and their live runtime availability.
           </p>
         </div>
-        <span className="glass-option inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-wider text-ink-dim">
-          <StatusDot
-            state={
-              geochatState === 'online'
-                ? 'online'
-                : geochatState === 'degraded'
-                  ? 'degraded'
-                  : 'not_configured'
-            }
-          />
-          geochat · {geochatState ? geochatState.replace('_', ' ') : 'checking'}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="glass-option inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-wider text-ink-dim">
+            <StatusDot
+              state={
+                openrouterState === 'online'
+                  ? 'online'
+                  : openrouterState === 'degraded'
+                    ? 'degraded'
+                    : 'not_configured'
+              }
+            />
+            openrouter · {openrouterState ? openrouterState.replace('_', ' ') : 'checking'}
+          </span>
+          <span className="glass-option inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-wider text-ink-dim">
+            <StatusDot
+              state={
+                geochatState === 'online'
+                  ? 'online'
+                  : geochatState === 'degraded'
+                    ? 'degraded'
+                    : 'not_configured'
+              }
+            />
+            geochat · {geochatState ? geochatState.replace('_', ' ') : 'checking'}
+          </span>
+        </div>
       </div>
 
       <div className="mt-6">
@@ -57,8 +75,11 @@ export default function ModelsPage() {
             {toolsQuery.data.map((tool) => {
               const integrated = tool.model_name !== 'unintegrated';
               const isGeoChat = tool.model_name.toLowerCase().includes('geochat');
-              const runtimeUnavailable = isGeoChat && geochatState === 'not_configured';
-              const runtimeDegraded = isGeoChat && geochatState === 'degraded';
+              const isOpenRouter = tool.model_name.toLowerCase().includes('openrouter');
+              const activeState = isGeoChat ? geochatState : isOpenRouter ? openrouterState : 'online';
+              const activeDetail = isGeoChat ? geochatDetail : isOpenRouter ? openrouterDetail : undefined;
+              const runtimeUnavailable = (isGeoChat || isOpenRouter) && activeState === 'not_configured';
+              const runtimeDegraded = (isGeoChat || isOpenRouter) && activeState === 'degraded';
               const badgeTone =
                 !integrated || runtimeUnavailable
                   ? 'danger'
@@ -70,21 +91,23 @@ export default function ModelsPage() {
                 : runtimeUnavailable
                   ? 'NOT CONFIGURED'
                   : runtimeDegraded
-                    ? 'RUNTIME MISSING'
-                    : !isGeoChat || geochatState === 'online'
+                    ? 'UNAVAILABLE'
+                    : !isGeoChat && !isOpenRouter
                       ? 'AVAILABLE'
-                      : 'CHECKING';
+                      : activeState === 'online'
+                        ? 'AVAILABLE'
+                        : 'CHECKING';
 
               const runtimeStateText = !integrated
                 ? 'Placeholder slot — returns NOT_IMPLEMENTED until a model adapter is wired'
-                : !isGeoChat
+                : !isGeoChat && !isOpenRouter
                   ? 'Built-in deterministic raster preflight ready'
                   : runtimeUnavailable
-                    ? geochatDetail ?? 'GEOCHAT_MODEL_PATH is not configured on the API host'
+                    ? activeDetail ?? (isOpenRouter ? 'OPENROUTER_API_KEY is unset on the API host' : 'GEOCHAT_MODEL_PATH is unset on the API host')
                     : runtimeDegraded
-                      ? geochatDetail ?? 'Weights found, but GeoChat/PyTorch runtime is not installed'
-                      : geochatState === 'online'
-                        ? geochatDetail ?? 'GeoChat weights and runtime ready'
+                      ? activeDetail ?? 'Configured provider is currently unreachable'
+                      : activeState === 'online'
+                        ? activeDetail ?? (isOpenRouter ? 'OpenRouter cloud vision & IE model ready' : 'GeoChat weights and runtime ready')
                         : 'Checking runtime availability…';
 
               const isOpen = expanded === tool.name;
@@ -125,11 +148,13 @@ export default function ModelsPage() {
                   {(!integrated || runtimeUnavailable || runtimeDegraded) && (
                     <p className="mt-3.5 rounded-xl border border-warning/25 bg-warning/5 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink-dim">
                       {runtimeUnavailable
-                        ? 'To enable GeoChat VQA & grounding, either set GEOCHAT_MODEL_PATH on a GPU API host or point GEOCHAT_REMOTE_URL from the API service to a running GeoChat GPU worker.'
+                        ? isOpenRouter
+                          ? 'Set OPENROUTER_API_KEY in the API environment to activate this cloud vision tool.'
+                          : 'Optional GPU model (requires ~14 GB GeoChat-7B weights via GEOCHAT_MODEL_PATH or GEOCHAT_REMOTE_URL). Standard image analysis & Q&A automatically use OpenRouter Vision when configured.'
                         : runtimeDegraded
-                          ? geochatDetail ??
-                            'GeoChat runtime or remote GPU worker is currently unreachable in this API environment.'
-                          : 'This task slot is registered in the API contract as a placeholder and safely returns INSUFFICIENT / NOT_IMPLEMENTED instead of synthetic output.'}
+                          ? activeDetail ??
+                            'Configured model runtime or remote provider is currently unreachable.'
+                          : 'This task slot is registered as a placeholder and safely returns NOT_IMPLEMENTED instead of synthetic output.'}
                     </p>
                   )}
                 </Panel>

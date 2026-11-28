@@ -182,7 +182,7 @@ class OrchestrationController:
                         output = alt_output
                         normalized_output = alt_normalized
                         run.tool_name = alt_tool.name
-                        if alt_tool.name == "vqa-openrouter-vision":
+                        if alt_tool.model_name == "openrouter/multimodal-vlm":
                             from app.core.config import get_settings
 
                             run.model_name = get_settings().openrouter_model
@@ -191,6 +191,10 @@ class OrchestrationController:
                         run.model_version = alt_tool.version
                         task.payload = {**(task.payload or {}), "selected_tool": alt_tool.name}
                         break
+            elif tool.model_name == "openrouter/multimodal-vlm":
+                from app.core.config import get_settings
+
+                run.model_name = get_settings().openrouter_model
 
             artifact = storage.store_bytes(
                 json.dumps(normalized_output, sort_keys=True).encode("utf-8"), ".json"
@@ -239,7 +243,11 @@ class OrchestrationController:
                 run.status = ExecutionStatus.SUCCEEDED
                 task.status = ExecutionStatus.SUCCEEDED
                 investigation.status = InvestigationStatus.COMPLETE
-                answer_text = normalized_output.get("answer")
+                answer_text = (
+                    normalized_output.get("answer")
+                    or normalized_output.get("caption")
+                    or normalized_output.get("summary")
+                )
                 boxes = normalized_output.get("boxes")
                 if isinstance(answer_text, str) and answer_text.strip():
                     result_summary = answer_text.strip()

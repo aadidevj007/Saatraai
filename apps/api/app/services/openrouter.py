@@ -187,18 +187,31 @@ def openrouter_generate_json(
     raise ModelUnavailableError("OpenRouter API returned malformed JSON output") from last_error
 
 
-def openrouter_analyze_image(
+def openrouter_analyze_images(
     api_key: str,
     model: str,
-    image_path: Path,
+    image_paths: list[Path] | tuple[Path, ...],
     question: str,
     *,
+    system_prompt: str | None = None,
     timeout: float = 45.0,
 ) -> str:
-    """Analyze a raster or optical scene with an OpenRouter multimodal model."""
-    with TemporaryDirectory() as workspace:
-        prepared = prepare_rgb_image(image_path, workspace)
-        encoded = base64.b64encode(prepared.path.read_bytes()).decode("ascii")
+    """Analyze one or two raster/optical scenes with an OpenRouter multimodal model."""
+    encoded_images: list[str] = []
+    for image_path in image_paths:
+        with TemporaryDirectory() as workspace:
+            prepared = prepare_rgb_image(image_path, workspace)
+            encoded_images.append(base64.b64encode(prepared.path.read_bytes()).decode("ascii"))
+
+    content_parts: list[dict[str, Any]] = [{"type": "text", "text": question.strip()}]
+    for encoded in encoded_images:
+        content_parts.append({"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}})
+
+    instruction = system_prompt or (
+        "You are a helpful Earth-observation analyst writing for everyday users. "
+        "Describe clearly what is visible in the image(s) in plain, simple language, note any uncertainty "
+        "or things you cannot confirm from the image(s) alone, and never invent measurements."
+    )
 
     last_error: Exception | None = None
     for candidate_model in _candidate_models(model):
@@ -206,21 +219,8 @@ def openrouter_analyze_image(
             "model": candidate_model,
             "temperature": 0.1,
             "messages": [
-                {
-                    "role": "system",
-                    "content": (
-                        "You are a helpful Earth-observation analyst writing for everyday users. "
-                        "Describe clearly what is visible in the image in plain, simple language, note any uncertainty "
-                        "or things you cannot confirm from a single picture alone, and never invent measurements."
-                    ),
-                },
-                {
-                    "role": "user",
-                    "content": [
-                        {"type": "text", "text": question.strip()},
-                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{encoded}"}},
-                    ],
-                },
+                {"role": "system", "content": instruction},
+                {"role": "user", "content": content_parts},
             ],
         }
         try:
@@ -232,3 +232,15 @@ def openrouter_analyze_image(
     if isinstance(last_error, ModelUnavailableError):
         raise last_error
     raise ModelUnavailableError("OpenRouter vision returned an unreadable response") from last_error
+
+
+def openrouter_analyze_image(
+    api_key: str,
+    model: str,
+    image_path: Path,
+    question: str,
+    *,
+    timeout: float = 45.0,
+) -> str:
+    """Analyze a single raster or optical scene with an OpenRouter multimodal model."""
+    return openrouter_analyze_images(api_key, model, [image_path], question, timeout=timeout)

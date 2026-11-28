@@ -22,8 +22,20 @@ from app.models.investigation import Investigation, Query
 from app.models.reasoning import Evidence, Hypothesis
 from app.models.results import Conclusion
 from app.services.corpus_ie import create_or_extract_autonomous_investigation, extract_corpus_intelligence
-from app.tools.remote_sensing import OpenRouterVisionVqaAdapter
-from app.tools.types import ToolExecutionContext, ToolExecutionStatus, VqaParameters
+from app.tools.remote_sensing import (
+    OpenRouterCaptioningAdapter,
+    OpenRouterChangeVqaAdapter,
+    OpenRouterOpticalSarAdapter,
+    OpenRouterVisionVqaAdapter,
+)
+from app.tools.types import (
+    CaptioningParameters,
+    ChangeVqaParameters,
+    OpticalSarParameters,
+    ToolExecutionContext,
+    ToolExecutionStatus,
+    VqaParameters,
+)
 from tests.raster_fixtures import geotiff_fixture
 
 
@@ -307,6 +319,42 @@ class CorpusIeAndOpenRouterTests(unittest.TestCase):
         app.dependency_overrides[get_current_user] = lambda: self.other_user
         denied = client.post(f"/api/v1/investigations/{inv_id}/ask", json={"question": "Any leaks?"})
         self.assertEqual(denied.status_code, 404)
+
+    def test_openrouter_captioning_bitemporal_and_optical_sar_adapters(self) -> None:
+        settings = Settings(_env_file=None, openrouter_api_key="sk-or-multi-key", openrouter_model="openrouter/free")
+        with TemporaryDirectory() as workspace:
+            img1 = Path(workspace) / "a.tif"
+            img2 = Path(workspace) / "b.tif"
+            raw = geotiff_fixture(bands=3, acquisition_at=datetime(2025, 1, 1, tzinfo=UTC))
+            img1.write_bytes(raw)
+            img2.write_bytes(raw)
+
+            with (
+                patch("app.tools.remote_sensing.get_settings", return_value=settings),
+                patch(
+                    "app.services.openrouter.httpx.post",
+                    return_value=_FakeResponse(200, {"choices": [{"message": {"content": "Coastal basin comparison result."}}]}),
+                ),
+            ):
+                cap = OpenRouterCaptioningAdapter().execute(
+                    CaptioningParameters(detail_level="concise"),
+                    ToolExecutionContext(input_paths=(img1,)),
+                )
+                chg = OpenRouterChangeVqaAdapter().execute(
+                    ChangeVqaParameters(question="What changed?"),
+                    ToolExecutionContext(input_paths=(img1, img2)),
+                )
+                sar = OpenRouterOpticalSarAdapter().execute(
+                    OpticalSarParameters(fusion_mode="feature"),
+                    ToolExecutionContext(input_paths=(img1, img2)),
+                )
+
+            self.assertEqual(cap.status, ToolExecutionStatus.SUCCEEDED)
+            self.assertEqual(cap.caption, "Coastal basin comparison result.")
+            self.assertEqual(chg.status, ToolExecutionStatus.SUCCEEDED)
+            self.assertEqual(chg.answer, "Coastal basin comparison result.")
+            self.assertEqual(sar.status, ToolExecutionStatus.SUCCEEDED)
+            self.assertEqual(sar.summary, "Coastal basin comparison result.")
 
 
 if __name__ == "__main__":

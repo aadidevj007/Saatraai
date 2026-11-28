@@ -106,6 +106,21 @@ class GroundingToolOutput(BaseModel):
     confidence: float | None = None
 
 
+class CaptioningToolOutput(BaseModel):
+    status: ToolExecutionStatus = ToolExecutionStatus.SUCCEEDED
+    caption: str = Field(min_length=1)
+
+
+class ChangeVqaToolOutput(BaseModel):
+    status: ToolExecutionStatus = ToolExecutionStatus.SUCCEEDED
+    answer: str = Field(min_length=1)
+
+
+class OpticalSarToolOutput(BaseModel):
+    status: ToolExecutionStatus = ToolExecutionStatus.SUCCEEDED
+    summary: str = Field(min_length=1)
+
+
 class ToolParameters(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
