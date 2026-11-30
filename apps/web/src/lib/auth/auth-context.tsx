@@ -24,6 +24,7 @@ import {
   writePreferences,
 } from '@/lib/api/auth';
 import {
+  ApiError,
   SESSION_EXPIRED_EVENT,
   clearSession,
   readSession,
@@ -87,8 +88,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         setNeedsProfile(!profileCompleted());
         setStatus('authenticated');
       })
-      .catch(() => {
-        if (!cancelled) clear();
+      .catch((err) => {
+        if (cancelled) return;
+        if (err instanceof ApiError && (err.status === 401 || err.status === 403)) {
+          clear();
+          return;
+        }
+        // Keep stored session intact if the backend is temporarily waking up / unavailable.
+        setUser(null);
+        setGoogle(null);
+        setStatus('unauthenticated');
       });
     return () => {
       cancelled = true;

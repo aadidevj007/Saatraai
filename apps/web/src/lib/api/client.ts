@@ -235,7 +235,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions = {}):
 }
 
 /** Probe reachability without auth — used for system status. */
-export async function probeApi(timeoutMs = 12000): Promise<boolean> {
+export async function probeApi(timeoutMs = 55000): Promise<boolean> {
   const base = apiBase();
   if (!base) return false;
   const controller = new AbortController();

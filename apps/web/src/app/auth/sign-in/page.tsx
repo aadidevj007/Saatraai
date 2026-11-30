@@ -28,8 +28,8 @@ export default function SignInPage() {
         if (!active) return;
         if (online) {
           setApiOnline(true);
-        } else if (attempt < 2) {
-          const t = window.setTimeout(() => check(attempt + 1), attempt === 0 ? 3000 : 6000);
+        } else if (attempt < 1) {
+          const t = window.setTimeout(() => check(attempt + 1), 3000);
           timers.push(t);
         } else {
           setApiOnline(false);

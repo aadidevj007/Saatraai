@@ -14,6 +14,10 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import { NextResponse } from 'next/server';
 
+import { fetchBackendWithWakeRetry, getBackendOrigin } from '@/lib/server/backend-fetch';
+
+export const maxDuration = 60;
+
 interface TokenInfo {
   sub: string;
   aud: string;
@@ -30,9 +34,7 @@ const GOOGLE_TOKENINFO = 'https://oauth2.googleapis.com/tokeninfo';
 export async function POST(request: Request): Promise<NextResponse> {
   const clientId = process.env.GOOGLE_CLIENT_ID ?? process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
   const bridgeSecret = process.env.GOOGLE_BRIDGE_SECRET;
-  const backendBase = (
-    process.env.NEXT_PUBLIC_API_URL?.trim() || 'https://saatraai-api.onrender.com'
-  ).replace(/\/+$/, '');
+  const backendBase = getBackendOrigin();
 
   if (!clientId || !bridgeSecret || !backendBase) {
     return NextResponse.json(
@@ -117,11 +119,10 @@ export async function POST(request: Request): Promise<NextResponse> {
   const derivedPassword = createHmac('sha256', bridgeSecret).update(`saatraai-google:${email}`).digest('hex');
 
   const backend = async (path: string, body: unknown): Promise<Response> =>
-    fetch(`${backendBase}/api/v1${path}`, {
+    fetchBackendWithWakeRetry(`${backendBase}/api/v1${path}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body),
-      cache: 'no-store',
     });
 
   let tokens: { access_token: string; refresh_token: string } | null = null;
