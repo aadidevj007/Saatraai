@@ -320,13 +320,47 @@ button, a, [role="button"], input, textarea, select {
     z-index: 0;
     inset: 0;
     overflow: hidden;
-    pointer-events: auto;
+    pointer-events: none;
   }
-  .site-earth-backdrop > div:first-child,
-  .site-earth-backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .site-earth-video-orbit {
+    position: absolute;
+    left: min(calc(50% + 36.8vh), calc(100% - 24vh));
+    top: 50%;
+    width: clamp(320px, 68vh, 820px);
+    height: clamp(320px, 68vh, 820px);
+    transform: translate(-50%, -50%);
+    border-radius: 9999px;
+    overflow: hidden;
+    box-shadow: 0 28px 90px rgba(11, 12, 16, 0.14);
+    pointer-events: none;
+  }
+  .site-earth-video-orbit::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 9999px;
+    box-shadow: inset 0 0 28px rgba(11, 12, 16, 0.25);
+    pointer-events: none;
+  }
+  .site-earth-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.06);
+    display: block;
+  }
+  @media (max-width: 719px) {
+    .site-earth-video-orbit {
+      left: 50%;
+      top: calc(50% + 13.1vh);
+      width: min(54vh, 82vw);
+      height: min(54vh, 82vw);
+    }
+  }
   .site-earth-backdrop::after {
     content: '';
     position: absolute;
+    z-index: 1;
     inset: 0;
     pointer-events: none;
     background:

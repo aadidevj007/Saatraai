@@ -1,47 +1,29 @@
 'use client';
 
 /**
- * Minimal 3D-driven landing hero & Earth backdrop.
+ * Minimal landing hero & orbital Earth video backdrop.
  */
 
-import dynamic from 'next/dynamic';
 import { motion } from 'framer-motion';
 import { ArrowRight, Globe2 } from 'lucide-react';
 import { ButtonLink } from '@/components/ui';
 import { WeatherCard, type WeatherState } from '@/components/landing/country-atlas';
 
-const EarthGlobe = dynamic(
-  () => import('@/components/three/earth-globe').then((m) => m.EarthGlobe),
-  {
-    ssr: false,
-    loading: () => (
-      <div className="flex h-full w-full items-center justify-center">
-        <div className="h-40 w-40 animate-pulse-soft rounded-full border border-primary/20 bg-primary/5" />
-      </div>
-    ),
-  },
-);
-
-export function LandingEarthBackdrop({
-  selectedCountry,
-  onCountrySelect,
-}: {
-  selectedCountry?: { name: string; latitude: number; longitude: number };
-  onCountrySelect?: (c: { name: string; latitude: number; longitude: number }) => void;
-}) {
-  const markers = selectedCountry
-    ? [{ lon: selectedCountry.longitude, lat: selectedCountry.latitude, label: selectedCountry.name }]
-    : [];
-
+export function LandingEarthBackdrop() {
   return (
     <div className="site-earth-backdrop" aria-hidden="true">
-      <EarthGlobe
-        scrollReactive
-        markers={markers}
-        className="absolute inset-0"
-        onCountrySelect={onCountrySelect}
-      />
-      <span className="site-earth-caption">INTERACTIVE 3D EARTH · CLICK ANY COUNTRY</span>
+      <div className="site-earth-video-orbit">
+        <video
+          src="/saatraai-earth-loop.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          className="site-earth-video"
+        />
+      </div>
+      <span className="site-earth-caption">ORBITAL EARTH FEED · SAATRAAI</span>
     </div>
   );
 }
@@ -129,7 +111,7 @@ export function LandingHero({
             className="w-[260px]"
           />
           <span className="font-mono text-[9px] uppercase tracking-[0.16em] text-ink-faint">
-            Click any country on the globe
+            Select a country in the atlas below
           </span>
         </motion.div>
       </div>

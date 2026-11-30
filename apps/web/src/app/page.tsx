@@ -98,10 +98,7 @@ export default function LandingPage() {
 
   return (
     <div className="saatraai-landing relative isolate min-h-screen bg-void">
-      <LandingEarthBackdrop
-        selectedCountry={selectedCountry}
-        onCountrySelect={handleSelectCountry}
-      />
+      <LandingEarthBackdrop />
 
       <div className="relative z-10">
         <LandingHeader />
