@@ -57,9 +57,17 @@ export async function POST(req: NextRequest) {
         };
         assets?: {
           thumbnail?: { href?: string };
+          rendered_preview?: { href?: string };
           visual?: { href?: string };
         };
       }>;
+    };
+
+    const isWebImage = (url?: string): string | null => {
+      if (!url) return null;
+      const clean = url.split('?')[0].toLowerCase();
+      if (clean.endsWith('.jp2') || clean.endsWith('.tif') || clean.endsWith('.tiff')) return null;
+      return url;
     };
 
     const scenes = (data.features ?? []).map((f) => ({
@@ -69,7 +77,7 @@ export async function POST(req: NextRequest) {
       platform: f.properties?.platform ?? 'sentinel-2',
       tile: f.properties?.['s2:mgrs_tile'] ?? null,
       bbox: f.bbox ?? null,
-      thumbnailUrl: f.assets?.thumbnail?.href ?? null,
+      thumbnailUrl: isWebImage(f.assets?.thumbnail?.href) ?? isWebImage(f.assets?.rendered_preview?.href),
       visualUrl: f.assets?.visual?.href ?? null,
     }));
 

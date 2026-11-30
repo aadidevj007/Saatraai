@@ -246,9 +246,9 @@ export function EarthIntelligencePanel({
 
     // 3. Cross-check precipitation claims against real Open-Meteo ERA5 data
     if (climateSummary) {
-      const claimsDry = /\b(no rain|zero rain|no rainfall|completely dry|drought)\b/i.test(text);
-      const claimsFlood = /\b(flood|heavy rain|deluge|monsoon|inundation|excess rainfall)\b/i.test(text);
-      if (claimsDry && climateSummary.totalMm > 150) {
+      const claimsDry = /\b((no|zero)\s+rain(fall)?|completely dry|drought)\b/i.test(text);
+      const claimsFlood = /\b(flood(ing|ed|s)?|heavy rain(fall)?|deluge|monsoon|inundation|excess rain(fall)?)\b/i.test(text);
+      if (claimsDry && climateSummary.totalMm > 40) {
         findings.push({
           check: 'Contradicts Open-Meteo ERA5 rainfall',
           status: 'flag',

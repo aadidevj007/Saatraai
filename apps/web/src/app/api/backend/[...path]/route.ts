@@ -56,12 +56,19 @@ async function proxy(
   const body = hasBody ? await request.arrayBuffer() : undefined;
 
   try {
-    const upstream = await fetchBackendWithWakeRetry(targetUrl, {
-      method: request.method,
-      headers: forwardHeaders,
-      body: body && body.byteLength > 0 ? body : undefined,
-      redirect: 'manual',
-    });
+    const upstream = await fetchBackendWithWakeRetry(
+      targetUrl,
+      {
+        method: request.method,
+        headers: forwardHeaders,
+        body: body && body.byteLength > 0 ? body : undefined,
+        redirect: 'manual',
+      },
+      {
+        perAttemptMs: hasBody ? 55_000 : 24_000,
+        deadlineMs: 56_000,
+      },
+    );
 
     const responseHeaders = new Headers();
     upstream.headers.forEach((value, key) => {
