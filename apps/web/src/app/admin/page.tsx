@@ -23,12 +23,13 @@ import {
 interface ServiceStatus {
   name: string;
   key: string;
-  state: 'online' | 'offline' | 'checking' | 'not_configured';
+  state: 'online' | 'offline' | 'checking' | 'not_configured' | 'not_integrated' | 'auth_required';
   detail?: string;
 }
 
 interface AdminStats {
   apiOnline: boolean | null;
+  pingMs: number | null;
   services: ServiceStatus[];
   investigations: { id: string; title: string; status: string; model_used?: string; created_at: string }[];
   healthRaw: Record<string, unknown> | null;
@@ -49,6 +50,8 @@ function StatusPill({ state }: { state: ServiceStatus['state'] }) {
     offline: { label: 'OFFLINE', cls: 'bg-red-400/20 text-red-400 border-red-400/30' },
     checking: { label: 'CHECKING', cls: 'bg-white/10 text-white/50 border-white/10' },
     not_configured: { label: 'NOT CONFIGURED', cls: 'bg-amber-400/10 text-amber-400 border-amber-400/30' },
+    not_integrated: { label: 'NOT INTEGRATED', cls: 'bg-white/5 text-white/45 border-white/15' },
+    auth_required: { label: 'USER AUTH NEEDED', cls: 'bg-sky-400/10 text-sky-300 border-sky-400/30' },
   };
   const { label, cls } = map[state];
   return (
@@ -76,6 +79,7 @@ export default function AdminDashboardPage() {
   const router = useRouter();
   const [data, setData] = useState<AdminStats>({
     apiOnline: null,
+    pingMs: null,
     services: [],
     investigations: [],
     healthRaw: null,
@@ -96,23 +100,38 @@ export default function AdminDashboardPage() {
   const fetchData = async () => {
     setLoading(true);
     try {
+      const t0 = performance.now();
       const [healthRes, statusRes] = await Promise.allSettled([
         fetch('/api/backend/health'),
         fetch('/api/backend/api/v1/status'),
       ]);
+      const pingMs = Math.round(performance.now() - t0);
 
       const healthData =
         healthRes.status === 'fulfilled' && healthRes.value.ok
           ? await healthRes.value.json().catch(() => null)
           : null;
 
-      const statusData =
-        statusRes.status === 'fulfilled' && statusRes.value.ok
-          ? await statusRes.value.json().catch(() => null)
-          : null;
+      const statusOk = statusRes.status === 'fulfilled' && statusRes.value.ok;
+      const status401 = statusRes.status === 'fulfilled' && statusRes.value.status === 401;
+      const statusData = statusOk
+        ? (await statusRes.value.json().catch(() => null)) as {
+            services?: Array<{ id: string; state: string; detail?: string }>;
+          } | null
+        : null;
 
-      const apiOnline =
-        healthRes.status === 'fulfilled' && healthRes.value.ok;
+      const apiOnline = healthRes.status === 'fulfilled' && healthRes.value.ok;
+
+      const findSvc = (id: string) => statusData?.services?.find((s) => s.id === id);
+      const orSvc = findSvc('model_openrouter');
+      const gcSvc = findSvc('model_geochat');
+
+      const mapRemoteState = (svc?: { state: string }): ServiceStatus['state'] => {
+        if (!svc) return status401 ? 'auth_required' : apiOnline ? 'checking' : 'offline';
+        if (svc.state === 'online') return 'online';
+        if (svc.state === 'not_configured') return 'not_configured';
+        return 'offline';
+      };
 
       /* parse known services */
       const services: ServiceStatus[] = [
@@ -120,7 +139,7 @@ export default function AdminDashboardPage() {
           key: 'api',
           name: 'FastAPI Backend',
           state: apiOnline ? 'online' : 'offline',
-          detail: apiOnline ? 'Render · saatraai-api.onrender.com' : 'Cold start or offline',
+          detail: apiOnline ? `Render · saatraai-api.onrender.com (${pingMs} ms)` : 'Cold start or offline',
         },
         {
           key: 'db',
@@ -137,14 +156,14 @@ export default function AdminDashboardPage() {
         {
           key: 'openrouter',
           name: 'OpenRouter (Corpus IE & Vision)',
-          state: statusData?.openrouter === 'online' || statusData?.MODEL_OPENROUTER === 'online' ? 'online' : apiOnline ? 'checking' : 'offline',
-          detail: 'Provides VQA, grounding fallback, multimodal-vlm',
+          state: mapRemoteState(orSvc),
+          detail: orSvc?.detail ?? (status401 ? 'Sign in with a user account on /sign-in to inspect live /status' : 'Provides VQA, grounding fallback, multimodal-vlm'),
         },
         {
           key: 'geochat',
           name: 'GeoChat (VQA / Grounding)',
-          state: 'not_configured',
-          detail: 'GEOCHAT_MODEL_PATH is unset — optional, OpenRouter covers fallback',
+          state: gcSvc ? mapRemoteState(gcSvc) : 'not_configured',
+          detail: gcSvc?.detail ?? 'GEOCHAT_MODEL_PATH is unset — optional, OpenRouter covers fallback',
         },
       ];
 
@@ -164,7 +183,7 @@ export default function AdminDashboardPage() {
         }
       } catch { /* ignore */ }
 
-      setData({ apiOnline, services, investigations, healthRaw: healthData ?? statusData });
+      setData({ apiOnline, pingMs, services, investigations, healthRaw: healthData ?? statusData });
       setLastRefresh(new Date());
     } finally {
       setLoading(false);
@@ -231,8 +250,8 @@ export default function AdminDashboardPage() {
         />
         <StatCard
           icon={Globe2}
-          label="API backend"
-          value={data.apiOnline === null ? '—' : data.apiOnline ? 'UP' : 'DOWN'}
+          label="API latency"
+          value={data.apiOnline === null ? '—' : data.apiOnline ? `${data.pingMs ?? '?'} ms` : 'DOWN'}
           sub="saatraai-api.onrender.com"
         />
         <StatCard
@@ -307,7 +326,7 @@ export default function AdminDashboardPage() {
                 state={
                   m.state === 'available' ? 'online'
                     : m.state === 'not_configured' ? 'not_configured'
-                    : 'offline'
+                    : 'not_integrated'
                 }
               />
             </div>

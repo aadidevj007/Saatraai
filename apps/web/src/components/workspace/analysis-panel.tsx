@@ -234,6 +234,39 @@ export function AnalysisPanel({
         )}
       </section>
 
+      {/* What would resolve this? (Gap Finder) */}
+      <section>
+        <h4 className="mb-2.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+          <HelpCircle className="h-3 w-3" /> What would resolve this?
+        </h4>
+        <div className="space-y-2 rounded-xl border border-line bg-elevated p-3.5 text-[12px] text-ink-dim">
+          {hypotheses.filter((h) => h.assessment_state !== 'supported').length === 0 ? (
+            <p>All recorded hypotheses have reached a supported state based on available evidence.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {hypotheses
+                .filter((h) => h.assessment_state !== 'supported')
+                .map((h) => {
+                  const hasContradiction = h.evidence.some((e) => e.polarity === 'contradicting');
+                  const hasInsufficient = h.evidence.some((e) => e.polarity === 'insufficient');
+                  return (
+                    <li key={h.id} className="leading-relaxed">
+                      <span className="font-medium text-ink">{h.statement}</span>
+                      <span className="block text-[11.5px] text-ink-faint">
+                        {hasContradiction
+                          ? '→ Needs independent corroborating imagery or field records to resolve conflicting observations.'
+                          : hasInsufficient
+                            ? '→ Blocked by missing external datasets or unconfigured models; upload GeoTIFFs or connect provider.'
+                            : '→ Needs at least one decisive supporting or contradicting observation.'}
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+          )}
+        </div>
+      </section>
+
       {/* missing evidence */}
       <section>
         <h4 className="mb-2.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-warning">

@@ -4,7 +4,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { Layers, SplitSquareHorizontal } from 'lucide-react';
+import { Layers, Mountain, SplitSquareHorizontal } from 'lucide-react';
 
 import { BaseMap, upsertGeoJsonLayer } from '@/components/map/base-map';
 import { Slider } from '@/components/ui';
@@ -79,6 +79,7 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
   const [compareAOverride, setCompareAOverride] = useState<string | null>(null);
   const [compareBOverride, setCompareBOverride] = useState<string | null>(null);
   const [compareOpacity, setCompareOpacity] = useState(0.5);
+  const [terrain3d, setTerrain3d] = useState(false);
 
   const drawableImages = useMemo(() => images.map((img) => ({ img, bounds: readBounds(img) })).filter((x) => x.bounds), [images]);
 
@@ -292,6 +293,28 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [region, extractedLocations, drawableImages, evidence, layers, compareA, compareB, compareOpacity, images]);
 
+  /* 3D terrain toggle */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (terrain3d) {
+      if (!map.getSource('ws-terrain-dem')) {
+        map.addSource('ws-terrain-dem', {
+          type: 'raster-dem',
+          tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+          encoding: 'terrarium',
+          tileSize: 256,
+          maxzoom: 14,
+        });
+      }
+      map.setTerrain({ source: 'ws-terrain-dem', exaggeration: 1.5 });
+      map.easeTo({ pitch: 50, duration: 600 });
+    } else {
+      map.setTerrain(null);
+      map.easeTo({ pitch: 0, duration: 500 });
+    }
+  }, [terrain3d]);
+
   /* fly to a selected evidence item / timeline event */
   useEffect(() => {
     const map = mapRef.current;
@@ -377,7 +400,24 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
               </div>
             ))}
           </div>
-          <div className="mt-3 border-t border-line pt-2 font-mono text-[9.5px] uppercase tracking-wider text-ink-faint">
+          <div className="mt-3 border-t border-line pt-2.5">
+            <button
+              type="button"
+              onClick={() => setTerrain3d((v) => !v)}
+              aria-pressed={terrain3d}
+              className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition ${
+                terrain3d
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-line bg-elevated text-ink-dim hover:text-ink'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Mountain className="h-3.5 w-3.5" /> 3D Terrain
+              </span>
+              <span className="font-mono text-[9.5px]">{terrain3d ? 'ON' : 'OFF'}</span>
+            </button>
+          </div>
+          <div className="mt-2.5 border-t border-line pt-2 font-mono text-[9.5px] uppercase tracking-wider text-ink-faint">
             {(extractedLocations ?? []).filter((l) => l.geocoded).length} locations pinned ·{' '}
             {evidence.filter((e) => Boolean(e.image_id || (Array.isArray(e.provenance?.coordinates) && e.provenance.coordinates.length === 2))).length}{' '}
             findings mapped

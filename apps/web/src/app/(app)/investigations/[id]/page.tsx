@@ -10,12 +10,14 @@ import {
   CalendarRange,
   FileText,
   RefreshCw,
+  Share2,
   SlidersHorizontal,
   Waypoints,
 } from 'lucide-react';
 
 import { AnalysisPanel, ConclusionPanel } from '@/components/workspace/analysis-panel';
 import { ControlPanel } from '@/components/workspace/control-panel';
+import { EarthIntelligencePanel } from '@/components/workspace/earth-intelligence-panel';
 import { EvidencePanel } from '@/components/workspace/evidence-panel';
 import { HypothesisPanel } from '@/components/workspace/hypothesis-panel';
 import { MapPanel } from '@/components/workspace/map-panel';
@@ -195,6 +197,28 @@ export default function InvestigationWorkspacePage() {
           <ButtonLink href={`/reports?inv=${investigation.id}`} size="sm" variant="secondary" icon={<FileText className="h-3.5 w-3.5" />}>
             Report
           </ButtonLink>
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={<Share2 className="h-3.5 w-3.5" />}
+            onClick={() => {
+              const brief = [
+                `# SAATRAAI Investigation Brief: ${investigation.title}`,
+                `Status: ${investigation.status.toUpperCase()}${model.demo ? ' (DEMO DATA)' : ''}`,
+                `Region: ${config?.region.name ?? investigation.configuration?.region_name ?? 'N/A'}`,
+                `Time Window: ${config?.timeRange.start ?? '—'} → ${config?.timeRange.end ?? '—'}`,
+                `Findings: ${model.evidence.length} | Takeaways: ${model.hypotheses.length}`,
+                model.conclusions[0] ? `\nSummary:\n${model.conclusions[0].summary}` : '',
+                `\nLink: ${window.location.href}`,
+              ]
+                .filter(Boolean)
+                .join('\n');
+              void navigator.clipboard?.writeText(brief);
+              toast({ variant: 'success', title: 'Investigation brief copied', description: 'Ready to paste into docs, email, or chat.' });
+            }}
+          >
+            Share Brief
+          </Button>
         </div>
       </header>
 
@@ -247,7 +271,16 @@ export default function InvestigationWorkspacePage() {
           />
         </div>
 
-        {/* ROW 4: Tabs panel (Takeaways / Findings / Reliability / Summary) */}
+        {/* ROW 4: Live Earth Data & Fact-Check (Open-Meteo Rainfall, STAC Sentinel-2, GDELT News, Claim Auditor) */}
+        <div className="shrink-0">
+          <EarthIntelligencePanel
+            region={config?.region ?? null}
+            timeRange={config?.timeRange}
+            question={config?.question ?? investigation.configuration?.question ?? undefined}
+          />
+        </div>
+
+        {/* ROW 5: Tabs panel (Takeaways / Findings / Reliability / Summary) */}
         <div className="shrink-0 border-t border-line bg-surface">
           <div className="px-4 pt-3">
             <Tabs

@@ -23,6 +23,7 @@ import { errorMessage } from '@/lib/api';
 import type { Investigation } from '@/lib/api/types';
 import { useInvestigations, useInvestigationSummaries } from '@/lib/hooks/queries';
 import { getInvestigationConfig } from '@/lib/investigation-config';
+import { RegionWatchlist } from '@/components/workspace/region-watchlist';
 import { usePageTitle } from '@/components/shell/shell-context';
 import { greeting, timeAgo } from '@/lib/utils';
 
@@ -300,6 +301,9 @@ export default function DashboardPage() {
           ))}
         </div>
       </div>
+
+      {/* Region Watchlist & Live Anomaly Monitor */}
+      <RegionWatchlist />
     </div>
   );
 }
