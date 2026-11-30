@@ -198,49 +198,58 @@ export default function InvestigationWorkspacePage() {
         </div>
       </header>
 
-      {/* body */}
-      <div className="flex min-h-0 flex-1 flex-col xl:flex-row">
+      {/* body — vertical stacked layout */}
+      <div className="flex min-h-0 flex-1 flex-col">
         {bundle.failures.length > 0 && (
-          <div role="status" className="absolute left-3 right-3 top-16 z-30 rounded-lg border border-warning/50 bg-surface px-4 py-2.5 text-[12px] text-ink shadow-lg xl:left-[360px] xl:right-[420px]">
+          <div role="status" className="mx-3 mt-2 rounded-lg border border-warning/50 bg-surface px-4 py-2.5 text-[12px] text-ink shadow-lg">
             Some investigation records could not be loaded: {bundle.failures.join(' · ')}. Available records remain visible; retry with Refresh.
           </div>
         )}
-        {/* LEFT */}
-        <aside className="order-2 max-h-[46vh] w-full shrink-0 overflow-y-auto border-line xl:order-1 xl:max-h-none xl:w-[340px] xl:border-r">
-          <ControlPanel investigationId={id} model={model} config={config} onRunStarted={refetchAll} />
-        </aside>
 
-        {/* CENTER */}
-        <section id="workspace-map" className="order-1 flex min-h-[420px] min-w-0 flex-1 flex-col xl:order-2 xl:min-h-0">
-          <div className="min-h-0 flex-1">
-            <MapPanel
-              region={config?.region ?? null}
-              extractedLocations={config?.extractedLocations ?? investigation.configuration?.extracted_locations ?? undefined}
-              images={model.images}
-              evidence={model.evidence}
-              selectedEvent={selectedEvent}
-              selectedEvidence={focusEvidence}
-            />
-          </div>
-          <div className="h-32 shrink-0 border-t border-line bg-surface">
-            <TimelineRail
-              events={model.timeline}
-              selectedId={selectedEventId}
-              onSelect={(event) => {
-                setSelectedEventId(event.id);
-                if (event.refType === 'evidence' && event.refId) {
-                  const match = model.evidence.find((e) => e.id === event.refId);
-                  if (match) setFocusEvidence(match);
-                }
-              }}
-              range={config?.timeRange}
-            />
-          </div>
+        {/* ROW 1: Control Panel (collapsible top strip) */}
+        <div className="shrink-0 border-b border-line">
+          <details className="group" open>
+            <summary className="flex cursor-pointer items-center gap-2 px-4 py-2.5 text-[12px] font-medium text-ink-dim select-none hover:text-ink">
+              <span className="font-mono text-[10px] uppercase tracking-wider">Pipeline &amp; Controls</span>
+              <span className="ml-auto font-mono text-[10px] text-ink-faint group-open:rotate-180 transition-transform">▾</span>
+            </summary>
+            <div className="max-h-72 overflow-y-auto border-t border-line">
+              <ControlPanel investigationId={id} model={model} config={config} onRunStarted={refetchAll} />
+            </div>
+          </details>
+        </div>
+
+        {/* ROW 2: Map (main view) */}
+        <section id="workspace-map" className="relative min-h-[420px] flex-1">
+          <MapPanel
+            region={config?.region ?? null}
+            extractedLocations={config?.extractedLocations ?? investigation.configuration?.extracted_locations ?? undefined}
+            images={model.images}
+            evidence={model.evidence}
+            selectedEvent={selectedEvent}
+            selectedEvidence={focusEvidence}
+          />
         </section>
 
-        {/* RIGHT */}
-        <aside className="order-3 flex max-h-[60vh] w-full min-h-0 shrink-0 flex-col border-line xl:max-h-none xl:w-[400px] xl:border-l">
-          <div className="shrink-0 px-4 pt-3">
+        {/* ROW 3: Timeline */}
+        <div className="h-32 shrink-0 border-t border-line bg-surface">
+          <TimelineRail
+            events={model.timeline}
+            selectedId={selectedEventId}
+            onSelect={(event) => {
+              setSelectedEventId(event.id);
+              if (event.refType === 'evidence' && event.refId) {
+                const match = model.evidence.find((e) => e.id === event.refId);
+                if (match) setFocusEvidence(match);
+              }
+            }}
+            range={config?.timeRange}
+          />
+        </div>
+
+        {/* ROW 4: Tabs panel (Takeaways / Findings / Reliability / Summary) */}
+        <div className="shrink-0 border-t border-line bg-surface">
+          <div className="px-4 pt-3">
             <Tabs
               value={rightTab}
               onChange={(id) => setRightTab(id as RightTab)}
@@ -252,7 +261,7 @@ export default function InvestigationWorkspacePage() {
               ]}
             />
           </div>
-          <div className="min-h-0 flex-1 overflow-y-auto">
+          <div className="max-h-[480px] overflow-y-auto">
             {rightTab === 'hypotheses' && (
               <HypothesisPanel
                 hypotheses={model.hypotheses}
@@ -290,7 +299,7 @@ export default function InvestigationWorkspacePage() {
               <ConclusionPanel conclusions={model.conclusions} confidence={model.confidence} demo={model.demo} />
             )}
           </div>
-        </aside>
+        </div>
       </div>
 
       {/* scope editor */}

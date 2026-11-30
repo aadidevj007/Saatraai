@@ -154,7 +154,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
                     onClick={() => execute(command)}
                     className={cn(
                       'mx-1.5 flex w-[calc(100%-0.75rem)] items-center gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] transition-all',
-                      active ? 'glass-option-active text-white' : 'border border-transparent text-ink-dim hover:bg-black/[0.04]',
+                      active ? 'glass-option-active text-white' : 'border border-transparent text-ink-dim hover:bg-black/[0.04] hover:text-ink',
                     )}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />

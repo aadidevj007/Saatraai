@@ -26,7 +26,7 @@ export interface MapPanelProps {
 }
 
 interface LayerDef {
-  id: 'roi' | 'footprints' | 'markers';
+  id: 'roi' | 'footprints' | 'markers' | 'heatmap';
   label: string;
   color: string;
   visible: boolean;
@@ -73,6 +73,7 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
   const [layers, setLayers] = useState<LayerDef[]>([
     { id: 'roi', label: 'Region of interest', color: DESIGN_COLORS.primary, visible: true, opacity: 0.12 },
     { id: 'footprints', label: 'Scene footprints', color: DESIGN_COLORS.accent, visible: true, opacity: 0.2 },
+    { id: 'heatmap', label: 'Spatial heatmap', color: '#e65100', visible: true, opacity: 0.75 },
     { id: 'markers', label: 'Evidence markers', color: DESIGN_COLORS.primary, visible: true, opacity: 0.9 },
   ]);
   const [compareAOverride, setCompareAOverride] = useState<string | null>(null);
@@ -227,6 +228,44 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
     }
     if (map.getLayer('ws-markers:circle')) {
       map.setLayoutProperty('ws-markers:circle', 'visibility', mk.visible ? 'visible' : 'none');
+    }
+
+    // spatial heatmap (combines evidence markers + extracted geocoded locations)
+    const hm = layerState('heatmap');
+    const heatFeatures: GeoJSON.Feature[] = [...markerFeatures, ...ieMarkerFeatures];
+    const heatSource = map.getSource('ws-heatmap-src') as { setData: (d: unknown) => void } | undefined;
+    if (heatSource) {
+      heatSource.setData({ type: 'FeatureCollection', features: heatFeatures });
+    } else {
+      map.addSource('ws-heatmap-src', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: heatFeatures },
+      });
+      map.addLayer({
+        id: 'ws-heatmap:layer',
+        type: 'heatmap',
+        source: 'ws-heatmap-src',
+        paint: {
+          'heatmap-weight': 1,
+          'heatmap-intensity': 1.2,
+          'heatmap-radius': 34,
+          'heatmap-opacity': hm.visible ? hm.opacity : 0,
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0, 'rgba(33, 102, 172, 0)',
+            0.25, 'rgba(103, 169, 207, 0.55)',
+            0.5, 'rgba(253, 219, 199, 0.7)',
+            0.75, 'rgba(239, 138, 98, 0.85)',
+            1, 'rgba(178, 24, 43, 0.95)',
+          ],
+        },
+      });
+    }
+    if (map.getLayer('ws-heatmap:layer')) {
+      map.setLayoutProperty('ws-heatmap:layer', 'visibility', hm.visible ? 'visible' : 'none');
+      map.setPaintProperty('ws-heatmap:layer', 'heatmap-opacity', hm.visible ? hm.opacity : 0);
     }
 
     // comparison pair highlight
