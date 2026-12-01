@@ -9,7 +9,7 @@ import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { ArrowRight, Compass, Cpu, Layers, ShieldCheck } from 'lucide-react';
 import { LandingFooter, LandingHeader } from '@/components/landing/chrome';
-import { LandingEarthBackdrop, LandingHero } from '@/components/landing/hero';
+import { LandingHero } from '@/components/landing/hero';
 import { CountryAtlasSection, type WeatherState } from '@/components/landing/country-atlas';
 import { PageTransition, Reveal, TiltCard } from '@/components/ui';
 
@@ -98,8 +98,6 @@ export default function LandingPage() {
 
   return (
     <div className="saatraai-landing relative isolate min-h-screen bg-void">
-      <LandingEarthBackdrop />
-
       <div className="relative z-10">
         <LandingHeader />
 
