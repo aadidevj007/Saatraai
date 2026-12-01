@@ -148,7 +148,7 @@ export function LandingHeader() {
             href="/sign-in"
             variant="primary"
             size="sm"
-            className={cn('hidden sm:inline-flex', isHome && 'glass-option-active text-white')}
+            className={cn('hidden sm:inline-flex', isHome && 'glass-option glass-option-active text-white')}
             icon={<ArrowRight className="h-3.5 w-3.5" />}
           >
             Get started
