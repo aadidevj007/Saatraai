@@ -37,7 +37,7 @@ export function LandingHero({
 }) {
   return (
     <section
-      className="relative overflow-hidden border-b border-white/10 bg-[#05060a] text-white"
+      className="landing-hero-section relative overflow-hidden border-b border-white/10 bg-[#05060a] text-white"
       style={{ minHeight: 'calc(100svh - 4rem)' }}
     >
       <LandingEarthBackdrop />
@@ -49,9 +49,9 @@ export function LandingHero({
             animate={{ opacity: 1, y: 0 }}
             transition={{ type: 'spring', stiffness: 300, damping: 24 }}
           >
-            <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/10 px-3.5 py-1.5 backdrop-blur-xl">
+            <div className="glass-option inline-flex items-center gap-2 rounded-full px-3.5 py-1.5">
               <Globe2 className="h-3.5 w-3.5 text-white" />
-              <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-white/80">
+              <span className="font-mono text-[10.5px] uppercase tracking-[0.18em] text-white/85">
                 Earth Intelligence
               </span>
             </div>
@@ -85,14 +85,14 @@ export function LandingHero({
               href="/sign-in"
               variant="secondary"
               size="lg"
-              className="border-white bg-white text-[#0b0c10] hover:bg-white/90"
+              className="glass-option border-white/30 bg-white/20 text-white hover:bg-white/30"
               icon={<ArrowRight className="h-4 w-4" />}
             >
               Start investigating
             </ButtonLink>
             <a
               href="#country-atlas"
-              className="inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl border border-white/20 bg-white/10 px-6 text-[14px] text-white backdrop-blur-xl transition hover:bg-white/20"
+              className="glass-option inline-flex h-11 items-center justify-center whitespace-nowrap rounded-xl px-6 text-[14px] text-white"
             >
               Explore globe
             </a>

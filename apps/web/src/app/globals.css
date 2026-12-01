@@ -424,6 +424,115 @@ button, a, [role="button"], input, textarea, select {
 }
 
 /* ─────────────────────────────────────────────
+   HOMEPAGE ONLY: LIQUID GLASS OVER SPACE & STARS
+───────────────────────────────────────────── */
+.home-liquid-glass {
+  background: #05060a;
+  color: #ffffff;
+}
+
+.home-liquid-glass .site-earth-backdrop {
+  position: fixed;
+  z-index: 0;
+  inset: 0;
+}
+
+.home-liquid-glass .landing-hero-section {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.home-liquid-glass .section-band {
+  background: transparent !important;
+  border-color: rgba(255, 255, 255, 0.1) !important;
+}
+
+.home-liquid-glass header {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0.04)) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.06),
+    0 16px 40px -16px rgba(0, 0, 0, 0.65) !important;
+}
+
+.home-liquid-glass .glass-surface,
+.home-liquid-glass .card {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.12), rgba(255, 255, 255, 0.04)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.2) !important;
+  backdrop-filter: blur(30px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(200%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.36),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08),
+    0 24px 56px -20px rgba(0, 0, 0, 0.72) !important;
+  color: #ffffff !important;
+}
+
+.home-liquid-glass .glass-option {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.11), rgba(255, 255, 255, 0.04)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  backdrop-filter: blur(24px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.34),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.07),
+    0 12px 32px -14px rgba(0, 0, 0, 0.6) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.home-liquid-glass .glass-option:hover {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.08)) !important;
+  border-color: rgba(255, 255, 255, 0.36) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    0 18px 40px -14px rgba(0, 0, 0, 0.7) !important;
+  color: #ffffff !important;
+}
+
+.home-liquid-glass .glass-option-active {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28), rgba(255, 255, 255, 0.12)) !important;
+  border: 1px solid rgba(255, 255, 255, 0.45) !important;
+  backdrop-filter: blur(24px) saturate(200%) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(200%) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.6),
+    0 14px 34px -10px rgba(0, 0, 0, 0.65) !important;
+  color: #ffffff !important;
+}
+
+.home-liquid-glass select option {
+  background: #0d1018;
+  color: #ffffff;
+}
+
+.home-liquid-glass footer {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.08), rgba(5, 6, 10, 0.72)) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  color: rgba(255, 255, 255, 0.88) !important;
+}
+
+.home-liquid-glass .text-ink {
+  color: #ffffff !important;
+}
+.home-liquid-glass .text-ink-dim {
+  color: rgba(255, 255, 255, 0.74) !important;
+}
+.home-liquid-glass .text-ink-faint {
+  color: rgba(255, 255, 255, 0.56) !important;
+}
+.home-liquid-glass .text-primary {
+  color: #ffffff !important;
+}
+.home-liquid-glass .border-line {
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+
+/* ─────────────────────────────────────────────
    MAPLIBRE OVERRIDES (Light Macro Theme)
 ───────────────────────────────────────────── */
 .maplibregl-ctrl-attrib {

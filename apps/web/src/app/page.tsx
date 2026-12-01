@@ -97,7 +97,7 @@ export default function LandingPage() {
   }, []);
 
   return (
-    <div className="saatraai-landing relative isolate min-h-screen bg-void">
+    <div className="saatraai-landing home-liquid-glass relative isolate min-h-screen">
       <div className="relative z-10">
         <LandingHeader />
 
@@ -125,17 +125,17 @@ export default function LandingPage() {
                         className="glass-option group flex h-full flex-col justify-between rounded-xl p-5"
                       >
                         <div>
-                          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-primary/30 bg-primary/10 text-primary">
+                          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-white/25 bg-white/15 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]">
                             <Icon className="h-4 w-4" />
                           </div>
-                          <h3 className="mt-3.5 text-[14.5px] font-medium text-ink group-hover:text-primary transition-colors">
+                          <h3 className="mt-3.5 text-[14.5px] font-medium text-white transition-colors">
                             {item.title}
                           </h3>
-                          <p className="mt-1.5 text-[12.5px] leading-relaxed text-ink-dim">
+                          <p className="mt-1.5 text-[12.5px] leading-relaxed text-white/75">
                             {item.description}
                           </p>
                         </div>
-                        <span className="mt-4 inline-flex items-center gap-1 text-[12px] text-primary">
+                        <span className="mt-4 inline-flex items-center gap-1 text-[12px] text-white/90">
                           Explore <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                         </span>
                       </Link>
