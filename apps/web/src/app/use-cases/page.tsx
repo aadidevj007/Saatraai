@@ -7,18 +7,20 @@
 import { motion } from 'framer-motion';
 import { ArrowRight, Compass } from 'lucide-react';
 import { LandingHeader, LandingFooter } from '@/components/landing/chrome';
+import { LandingEarthBackdrop } from '@/components/landing/hero';
 import { UseCasesSection } from '@/components/landing/sections';
 import { ButtonLink, PageTransition } from '@/components/ui';
 
 export default function UseCasesPage() {
   return (
-    <div className="relative min-h-screen bg-void text-ink">
-      <LandingHeader />
+    <div className="saatraai-landing home-liquid-glass relative isolate min-h-screen">
+      <LandingEarthBackdrop />
+      <div className="relative z-10">
+        <LandingHeader />
 
-      <PageTransition>
-        <section className="relative overflow-hidden border-b border-line px-6 py-16 lg:py-24">
-          <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/10 via-void to-void" />
-          <div className="relative z-10 mx-auto max-w-4xl text-center">
+        <PageTransition>
+          <section className="relative overflow-hidden border-b border-line px-6 py-16 lg:py-24">
+            <div className="relative z-10 mx-auto max-w-4xl text-center">
             <motion.div
               initial={{ opacity: 0, y: 12 }}
               animate={{ opacity: 1, y: 0 }}
@@ -66,9 +68,10 @@ export default function UseCasesPage() {
         </section>
 
         <UseCasesSection />
-      </PageTransition>
+        </PageTransition>
 
-      <LandingFooter />
+        <LandingFooter />
+      </div>
     </div>
   );
 }

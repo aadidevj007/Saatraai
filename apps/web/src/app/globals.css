@@ -532,8 +532,20 @@ button, a, [role="button"], input, textarea, select {
 .home-liquid-glass .text-primary {
   color: #ffffff !important;
 }
+.home-liquid-glass .text-secondary {
+  color: #93c5fd !important;
+}
 .home-liquid-glass .border-line {
   border-color: rgba(255, 255, 255, 0.14) !important;
+}
+.home-liquid-glass .bg-elevated,
+.home-liquid-glass .bg-card,
+.home-liquid-glass .bg-surface\/70 {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  backdrop-filter: blur(20px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(20px) saturate(180%) !important;
+  color: #ffffff !important;
 }
 
 /* ─────────────────────────────────────────────

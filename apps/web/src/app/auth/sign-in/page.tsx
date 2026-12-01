@@ -51,7 +51,7 @@ export default function SignInPage() {
   }, [status, needsProfile, router]);
 
   return (
-    <main className="relative min-h-screen overflow-hidden bg-[#05060a] text-white">
+    <main className="home-liquid-glass relative min-h-screen overflow-hidden bg-[#05060a] text-white">
       <LandingEarthBackdrop />
       <div className="absolute inset-x-0 top-0 z-20 flex items-center justify-between px-6 py-4">
         <Link href="/" className="group flex items-center gap-2 text-white/75 transition-colors hover:text-white">
@@ -77,7 +77,7 @@ export default function SignInPage() {
         <div className="relative z-10 mx-auto grid min-h-screen max-w-6xl items-center gap-10 px-6 py-16 lg:grid-cols-[1.05fr_0.95fr]">
           <section className="flex flex-col items-center lg:items-start">
             <div className="mb-6 flex flex-col items-center gap-1 lg:items-start">
-              <div className="rounded-2xl bg-white/95 px-4 py-2.5 shadow-lg backdrop-blur-xl">
+              <div className="glass-option rounded-2xl px-4 py-2.5">
                 <BrandLockup showTagline symbolClassName="h-11 w-11" wordmarkClassName="text-[17px]" />
               </div>
             </div>
@@ -95,7 +95,7 @@ export default function SignInPage() {
             </div>
           </section>
 
-          <section className="rounded-2xl border border-white/15 bg-white/95 p-7 text-ink shadow-2xl backdrop-blur-2xl sm:p-9">
+          <section className="glass-surface rounded-2xl p-7 text-white sm:p-9">
             <header className="mb-7">
               <p className="font-mono text-[10.5px] uppercase tracking-[0.2em] text-ink-faint">Sign in</p>
               <h2 className="mt-2 text-[19px] font-semibold text-ink">Sign in to SAATRAAI</h2>

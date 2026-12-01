@@ -22,7 +22,7 @@ const NAV = [
 
 export function LandingHeader() {
   const pathname = usePathname();
-  const isHome = pathname === '/';
+  const isHome = true;
   const [apiState, setApiState] = useState<'checking' | 'online' | 'offline'>('checking');
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -106,7 +106,7 @@ export function LandingHeader() {
                 className={cn(
                   'rounded-xl px-3.5 py-1.5 text-[12.5px] transition-all active:scale-[0.97]',
                   active
-                    ? 'glass-option-active font-medium text-white'
+                    ? 'glass-option glass-option-active font-medium text-white'
                     : isHome
                       ? 'glass-option text-white/90 hover:text-white'
                       : 'border border-transparent text-ink-dim hover:border-black/10 hover:bg-white/80 hover:text-ink hover:shadow-sm',
