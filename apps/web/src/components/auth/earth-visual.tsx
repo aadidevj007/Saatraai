@@ -10,7 +10,13 @@ export function EarthVisual({ className }: { className?: string }) {
       {/* soft field behind the globe */}
       <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle_at_35%_30%,rgba(11,12,16,0.06),rgba(11,12,16,0.02)_50%,transparent_72%)]" />
 
-      <div className="absolute inset-[14%] overflow-hidden rounded-full shadow-[0_22px_64px_rgba(11,12,16,0.16)]">
+      <div
+        className="absolute inset-[14%] overflow-hidden rounded-full"
+        style={{
+          WebkitMaskImage: 'linear-gradient(to left, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 0.65) 68%, rgba(0, 0, 0, 0) 100%)',
+          maskImage: 'linear-gradient(to left, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 0.65) 68%, rgba(0, 0, 0, 0) 100%)',
+        }}
+      >
         <video
           src="/saatraai-earth-loop.mp4"
           autoPlay
@@ -20,7 +26,12 @@ export function EarthVisual({ className }: { className?: string }) {
           preload="auto"
           className="h-full w-full scale-[1.06] object-cover"
         />
-        <div className="pointer-events-none absolute inset-0 rounded-full shadow-[inset_0_0_24px_rgba(11,12,16,0.22)]" />
+        <div
+          className="pointer-events-none absolute inset-0 rounded-full"
+          style={{
+            background: 'linear-gradient(to left, transparent 35%, rgba(245, 245, 247, 0.55) 72%, rgba(245, 245, 247, 0.96) 100%)',
+          }}
+        />
       </div>
 
       {/* These labels describe the illustration; no live collection or sensor metadata is shown. */}
