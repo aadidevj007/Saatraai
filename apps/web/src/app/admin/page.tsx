@@ -312,8 +312,10 @@ export default function AdminDashboardPage() {
           {[
             { name: 'BI-TEMPORAL-EVIDENCE-PREFLIGHT', task: 'change_detection', state: 'available', model: 'deterministic-raster-preflight' },
             { name: 'VQA-OPENROUTER-VISION', task: 'vqa', state: 'available', model: 'openrouter/multimodal-vlm' },
-            { name: 'BI-TEMPORAL-CHANGE-VQA', task: 'change_vqa', state: 'placeholder', model: 'unintegrated' },
-            { name: 'IMAGE-CAPTIONING', task: 'captioning', state: 'placeholder', model: 'unintegrated' },
+            { name: 'IMAGE-CAPTIONING', task: 'captioning', state: 'available', model: 'openrouter/multimodal-vlm' },
+            { name: 'VISUAL-GROUNDING-OPENROUTER', task: 'grounding', state: 'available', model: 'openrouter/multimodal-vlm' },
+            { name: 'BI-TEMPORAL-CHANGE-VQA', task: 'change_vqa', state: 'available', model: 'openrouter/multimodal-vlm' },
+            { name: 'OPTICAL-SAR-FUSION', task: 'optical_sar', state: 'available', model: 'openrouter/multimodal-vlm' },
             { name: 'OPTICAL-VQA (GeoChat)', task: 'vqa', state: 'not_configured', model: 'MBZUAI/geochat-7B' },
             { name: 'VISUAL-GROUNDING (GeoChat)', task: 'grounding', state: 'not_configured', model: 'MBZUAI/geochat-7B' },
           ].map((m) => (

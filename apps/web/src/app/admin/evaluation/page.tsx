@@ -21,8 +21,8 @@ const COMPLIANCE_ROWS = [
   { req: 'JWT Auth, Argon2 & Google OAuth Bridge', impl: '/api/v1/auth/* + /api/auth/google + server-side token exchange', status: 'IMPLEMENTED AND VERIFIED' },
   { req: 'Project & Investigation Ownership', impl: '/api/v1/projects, /api/v1/investigations (404 cross-user)', status: 'IMPLEMENTED AND VERIFIED' },
   { req: 'Optical / SAR / Pair GeoTIFF Ingestion', impl: 'rasterio ingestion + /datasets + workspace uploader', status: 'IMPLEMENTED AND VERIFIED' },
-  { req: 'Single-Image VQA & Corpus Extraction', impl: 'OpenRouter Multimodal VLM & Corpus IE + optional GeoChat-7B', status: 'IMPLEMENTED AND VERIFIED' },
-  { req: 'Bi-Temporal Change & Live STAC Catalog', impl: 'Deterministic raster preflight + AWS Earth Search STAC Swipe', status: 'IMPLEMENTED AND VERIFIED' },
+  { req: 'Single-Image VQA, Captioning & Grounding', impl: 'OpenRouter Multimodal VLM & Corpus IE + optional GeoChat-7B', status: 'IMPLEMENTED AND VERIFIED' },
+  { req: 'Bi-Temporal Change VQA & Optical+SAR Fusion', impl: 'OpenRouterChangeVqaAdapter, OpenRouterOpticalSarAdapter & STAC Swipe', status: 'IMPLEMENTED AND VERIFIED' },
   { req: 'Live Climate & Geospatial News Grounding', impl: 'Open-Meteo ERA5 Archive + Region Watchlist + GDELT 2.0', status: 'IMPLEMENTED AND VERIFIED' },
   { req: 'Evidence, Hypothesis, Claim Auditor & Gap Finder', impl: 'PostgreSQL Evidence/Hypothesis/Conclusion + Claim Auditor', status: 'IMPLEMENTED AND VERIFIED' },
   { req: 'Interactive Evidence Graph DAG', impl: 'PostgreSQL/PostGIS DAG at /graph (Neo4j not deployed)', status: 'IMPLEMENTED AND VERIFIED' },
@@ -30,7 +30,7 @@ const COMPLIANCE_ROWS = [
   { req: 'Owner-Only Admin Console & Model Registry', impl: '/admin, /admin/login, /admin/models, /admin/evaluation', status: 'IMPLEMENTED AND VERIFIED' },
   { req: 'Auditable Reports & Share Brief', impl: '/reports (PDF, JSON, CSV, GeoJSON) + Share Brief', status: 'IMPLEMENTED AND VERIFIED' },
   { req: 'Liquid Glass Space Landing & Sign-In', impl: 'Orbital Earth video + liquid glass across public & sign-in routes', status: 'IMPLEMENTED AND VERIFIED' },
-  { req: 'Dedicated Bi-Temporal VQA & Captioning Adapters', impl: 'Placeholder slots returning explicit NOT_IMPLEMENTED', status: 'PARTIAL' },
+  { req: 'LoRA / PEFT Adaptation Pipeline', impl: 'ml/adaptation scripts (separate GPU ML environment)', status: 'PARTIAL' },
   { req: 'Neo4j Graph Database', impl: 'Not deployed; replaced by PostgreSQL/PostGIS graph builder', status: 'MISSING' },
 ] as const;
 
