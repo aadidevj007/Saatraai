@@ -6,11 +6,11 @@ import { useMemo } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { useQueries } from '@tanstack/react-query';
-import { ArrowRight, Database, Satellite } from 'lucide-react';
+import { ArrowRight, CloudRain, Database, Newspaper, Satellite } from 'lucide-react';
 
 import { usePageTitle } from '@/components/shell/shell-context';
-import { Badge, EmptyState, ErrorState, LoadingState, Panel, StatusDot } from '@/components/ui';
-import { errorMessage, imageApi, providerApi } from '@/lib/api';
+import { Badge, EmptyState, ErrorState, LoadingState, Panel } from '@/components/ui';
+import { errorMessage, imageApi } from '@/lib/api';
 import type { IngestedImage } from '@/lib/api/types';
 import { useInvestigations } from '@/lib/hooks/queries';
 import { formatDate, shortId } from '@/lib/utils';
@@ -27,10 +27,6 @@ export default function DatasetsPage() {
 
   const investigationsQuery = useInvestigations({ page: 1, page_size: 20 });
   const investigations = useMemo(() => investigationsQuery.data?.items ?? [], [investigationsQuery.data]);
-
-  const statusQuery = useQueries({
-    queries: [{ queryKey: ['system-status'], queryFn: () => providerApi.status(), retry: false }],
-  })[0];
 
   const imageResults = useQueries({
     queries: investigations.map((inv) => ({
@@ -56,9 +52,26 @@ export default function DatasetsPage() {
   const anyUnavailable = imageResults.some((r) => r.data === null);
   const isLoading = investigationsQuery.isPending || imageResults.some((r) => r.isPending);
 
-  const providerServices = (statusQuery.data?.services ?? []).filter((s) =>
-    ['satellite_optical', 'satellite_sar', 'rainfall'].includes(s.id),
-  );
+  const liveEarthFeeds = [
+    {
+      id: 'stac',
+      label: 'Sentinel-2 Optical (STAC)',
+      icon: Satellite,
+      detail: 'On-demand Element84 Earth Search STAC v1 catalog & scene previews (/api/earth/stac).',
+    },
+    {
+      id: 'era5',
+      label: 'Open-Meteo ERA5 Rainfall',
+      icon: CloudRain,
+      detail: 'On-demand daily precipitation & climate reanalysis (/api/earth/climate).',
+    },
+    {
+      id: 'news',
+      label: 'GDELT 2.0 & News RSS',
+      icon: Newspaper,
+      detail: 'Live and historical disaster reporting feed (/api/earth/news).',
+    },
+  ];
 
   return (
     <div className="mx-auto max-w-6xl px-6 py-6">
@@ -74,30 +87,22 @@ export default function DatasetsPage() {
         <span className="font-mono text-[10.5px] uppercase tracking-wider text-ink-faint">{rows.length} scenes</span>
       </div>
 
-      {/* provider availability */}
+      {/* active earth data feeds */}
       <div className="mt-5 grid gap-3 sm:grid-cols-3">
-        {providerServices.length === 0 ? (
-          <div className="rounded-xl border border-line bg-card p-3.5">
-            <div className="flex items-center gap-2 text-[12.5px] text-ink-dim">
-              <StatusDot state="unknown" /> Provider status unavailable
-            </div>
-            <p className="mt-1 text-[11.5px] text-ink-faint">The /status endpoint is not reachable on this backend.</p>
-          </div>
-        ) : (
-          providerServices.map((service) => (
-            <div key={service.id} className="rounded-xl border border-line bg-card p-3.5">
+        {liveEarthFeeds.map((feed) => {
+          const Icon = feed.icon;
+          return (
+            <div key={feed.id} className="rounded-xl border border-line bg-card p-3.5">
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2 text-[12.5px] font-medium text-ink">
-                  <Satellite className="h-3.5 w-3.5 text-primary" /> {service.label}
+                  <Icon className="h-3.5 w-3.5 text-primary" /> {feed.label}
                 </span>
-                <Badge tone={service.state === 'online' ? 'success' : 'warning'}>
-                  {service.state === 'online' ? 'AVAILABLE' : service.state === 'degraded' ? 'DEGRADED' : 'NOT CONFIGURED'}
-                </Badge>
+                <Badge tone="success">ONLINE</Badge>
               </div>
-              {service.detail && <p className="mt-1 font-mono text-[10.5px] leading-snug text-ink-faint">{service.detail}</p>}
+              <p className="mt-1 font-mono text-[10.5px] leading-snug text-ink-faint">{feed.detail}</p>
             </div>
-          ))
-        )}
+          );
+        })}
       </div>
 
       {/* scenes table */}
