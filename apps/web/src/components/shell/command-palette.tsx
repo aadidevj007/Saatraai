@@ -50,7 +50,6 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: 'models', label: 'Open Models', icon: Radar, run: () => router.push('/models') },
       { id: 'projects', label: 'Open Projects', icon: Telescope, run: () => router.push('/projects') },
       { id: 'map', label: 'Open latest investigation map', hint: 'M', icon: Map, run: () => router.push('/investigations') },
-      { id: 'status', label: 'System Status', icon: Radar, run: () => router.push('/status') },
       { id: 'settings', label: 'Settings', icon: Settings, run: () => router.push('/settings') },
       {
         id: 'signout',

@@ -63,8 +63,143 @@ function polygonFeature(ring: LngLat[]): GeoJSON.Feature {
   };
 }
 
+/** Deterministic 2D multi-octave value noise in [-1, 1] for organic hazard contours. */
+function organicNoise(x: number, y: number): number {
+  const n1 = Math.sin(x * 3.1 + Math.cos(y * 2.7) * 1.4) * Math.cos(y * 3.3 - Math.sin(x * 2.3) * 1.2);
+  const n2 = Math.sin(x * 7.3 - y * 5.9 + 1.1) * Math.cos(x * 6.1 + y * 8.3 - 0.7);
+  const n3 = Math.sin(x * 15.7 + y * 13.1) * 0.5;
+  return n1 * 0.58 + n2 * 0.30 + n3 * 0.12;
+}
+
+/** Smoothly interpolate RGB between two [r,g,b] triples. */
+function lerpRgb(a: [number, number, number], b: [number, number, number], t: number): [number, number, number] {
+  const u = Math.max(0, Math.min(1, t));
+  return [
+    Math.round(a[0] + (b[0] - a[0]) * u),
+    Math.round(a[1] + (b[1] - a[1]) * u),
+    Math.round(a[2] + (b[2] - a[2]) * u),
+  ];
+}
+
+/**
+ * Render an organic green-yellow-orange-red hazard surface PNG onto an offscreen canvas
+ * so highly affected zones appear as irregular red hotspots over a green/yellow/orange field
+ * rather than circular bullseyes.
+ */
+function buildHazardHeatmapOverlay(
+  anchors: Array<{ lng: number; lat: number; weight: number }>,
+  polygon: LngLat[] | undefined,
+): { url: string; coordinates: [[number, number], [number, number], [number, number], [number, number]] } | null {
+  if (typeof document === 'undefined' || anchors.length === 0) return null;
+
+  let minLng = Infinity;
+  let maxLng = -Infinity;
+  let minLat = Infinity;
+  let maxLat = -Infinity;
+  for (const a of anchors) {
+    if (a.lng < minLng) minLng = a.lng;
+    if (a.lng > maxLng) maxLng = a.lng;
+    if (a.lat < minLat) minLat = a.lat;
+    if (a.lat > maxLat) maxLat = a.lat;
+  }
+  for (const [lng, lat] of polygon ?? []) {
+    if (lng < minLng) minLng = lng;
+    if (lng > maxLng) maxLng = lng;
+    if (lat < minLat) minLat = lat;
+    if (lat > maxLat) maxLat = lat;
+  }
+  if (!Number.isFinite(minLng)) return null;
+
+  const rawSpan = Math.max(maxLng - minLng, maxLat - minLat, 0.5);
+  const padLng = Math.max((maxLng - minLng) * 0.45, rawSpan * 0.35, 0.75);
+  const padLat = Math.max((maxLat - minLat) * 0.45, rawSpan * 0.35, 0.75);
+  const west = minLng - padLng;
+  const east = maxLng + padLng;
+  const south = minLat - padLat;
+  const north = maxLat + padLat;
+  const spanLng = east - west;
+  const spanLat = north - south;
+  const sigma = Math.max(0.16, Math.min(0.48, rawSpan * 0.16));
+
+  const size = 240;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const imgData = ctx.createImageData(size, size);
+  const buf = imgData.data;
+
+  const GREEN_LOW: [number, number, number] = [34, 155, 62];
+  const GREEN_HIGH: [number, number, number] = [110, 198, 52];
+  const YELLOW: [number, number, number] = [245, 208, 28];
+  const ORANGE: [number, number, number] = [249, 115, 22];
+  const RED: [number, number, number] = [225, 29, 29];
+
+  for (let py = 0; py < size; py++) {
+    const vNorm = py / (size - 1);
+    const lat = north - vNorm * spanLat;
+    const edgeY = Math.min(vNorm, 1 - vNorm) / 0.18;
+    for (let px = 0; px < size; px++) {
+      const uNorm = px / (size - 1);
+      const lng = west + uNorm * spanLng;
+      const edgeX = Math.min(uNorm, 1 - uNorm) / 0.18;
+
+      // Domain warp for irregular, organic hotspot boundaries (no round bullseyes)
+      const warpX = organicNoise(lng * 1.9 + 3.1, lat * 1.9 - 1.7) * (sigma * 0.65);
+      const warpY = organicNoise(lng * 2.1 - 4.3, lat * 2.1 + 2.9) * (sigma * 0.65);
+      const wLng = lng + warpX;
+      const wLat = lat + warpY;
+
+      let peak = 0;
+      for (const a of anchors) {
+        const dx = (wLng - a.lng) / sigma;
+        const dy = (wLat - a.lat) / sigma;
+        const d2 = dx * dx + dy * dy;
+        const contrib = a.weight * Math.exp(-Math.pow(d2, 0.85));
+        if (contrib > peak) peak = contrib;
+      }
+
+      const detail = organicNoise(lng * 4.5, lat * 4.5) * 0.12;
+      const severity = Math.max(0, Math.min(1, 0.12 + peak * 0.90 + detail));
+
+      let rgb: [number, number, number];
+      if (severity < 0.34) {
+        rgb = lerpRgb(GREEN_LOW, GREEN_HIGH, severity / 0.34);
+      } else if (severity < 0.56) {
+        rgb = lerpRgb(GREEN_HIGH, YELLOW, (severity - 0.34) / 0.22);
+      } else if (severity < 0.74) {
+        rgb = lerpRgb(YELLOW, ORANGE, (severity - 0.56) / 0.18);
+      } else {
+        rgb = lerpRgb(ORANGE, RED, (severity - 0.74) / 0.26);
+      }
+
+      const edgeMask = Math.max(0, Math.min(1, Math.min(edgeX, edgeY) + organicNoise(lng * 2.4, lat * 2.4) * 0.18));
+      const smoothMask = edgeMask * edgeMask * (3 - 2 * edgeMask);
+      const idx = (py * size + px) * 4;
+      buf[idx] = rgb[0];
+      buf[idx + 1] = rgb[1];
+      buf[idx + 2] = rgb[2];
+      buf[idx + 3] = Math.round(smoothMask * 212);
+    }
+  }
+
+  ctx.putImageData(imgData, 0, 0);
+  return {
+    url: canvas.toDataURL('image/png'),
+    coordinates: [
+      [west, north],
+      [east, north],
+      [east, south],
+      [west, south],
+    ],
+  };
+}
+
 export function MapPanel({ region, extractedLocations, images, evidence, selectedEvent, selectedEvidence }: MapPanelProps) {
   const mapRef = useRef<MapLibreMap | null>(null);
+  const hmSignatureRef = useRef<string>('');
   const [basemap, setBasemapState] = useState<BasemapId>('satellite');
   const setBasemap = (next: BasemapId) => {
     setBasemapState(next);
@@ -259,42 +394,55 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
       map.setLayoutProperty('ws-markers:circle', 'visibility', mk.visible ? 'visible' : 'none');
     }
 
-    // spatial heatmap (combines evidence markers + extracted geocoded locations)
+    // spatial heatmap (organic continuous green-yellow-orange-red hazard surface over the study region)
     const hm = layerState('heatmap');
-    const heatFeatures: GeoJSON.Feature[] = [...markerFeatures, ...ieMarkerFeatures];
-    const heatSource = map.getSource('ws-heatmap-src') as { setData: (d: unknown) => void } | undefined;
-    if (heatSource) {
-      heatSource.setData({ type: 'FeatureCollection', features: heatFeatures });
-    } else {
-      map.addSource('ws-heatmap-src', {
-        type: 'geojson',
-        data: { type: 'FeatureCollection', features: heatFeatures },
-      });
-      map.addLayer({
-        id: 'ws-heatmap:layer',
-        type: 'heatmap',
-        source: 'ws-heatmap-src',
-        paint: {
-          'heatmap-weight': 1,
-          'heatmap-intensity': 1.4,
-          'heatmap-radius': 44,
-          'heatmap-opacity': hm.visible ? hm.opacity : 0,
-          'heatmap-color': [
-            'interpolate',
-            ['linear'],
-            ['heatmap-density'],
-            0, 'rgba(0, 0, 0, 0)',
-            0.2, 'rgba(34, 197, 94, 0.58)',
-            0.45, 'rgba(250, 204, 21, 0.74)',
-            0.7, 'rgba(249, 115, 22, 0.88)',
-            1, 'rgba(220, 38, 38, 0.96)',
-          ],
-        },
-      });
+    const anchors: Array<{ lng: number; lat: number; weight: number }> = [];
+    for (const f of markerFeatures) {
+      if (f.geometry.type === 'Point') {
+        const [lng, lat] = f.geometry.coordinates as [number, number];
+        const pol = (f.properties as { polarity?: string } | null)?.polarity;
+        anchors.push({ lng, lat, weight: pol === 'supporting' ? 1.0 : pol === 'contradicting' ? 0.9 : 0.72 });
+      }
+    }
+    for (const f of ieMarkerFeatures) {
+      if (f.geometry.type === 'Point') {
+        const [lng, lat] = f.geometry.coordinates as [number, number];
+        const role = (f.properties as { role?: string } | null)?.role ?? '';
+        const w = /primary|affected|epicenter/i.test(role) ? 1.0 : 0.88;
+        anchors.push({ lng, lat, weight: w });
+      }
+    }
+    const hmSignature = JSON.stringify({ anchors, poly: region?.polygon?.slice(0, 4) });
+    if (hmSignature !== hmSignatureRef.current) {
+      hmSignatureRef.current = hmSignature;
+      if (map.getLayer('ws-heatmap:layer')) map.removeLayer('ws-heatmap:layer');
+      if (map.getSource('ws-heatmap-img')) map.removeSource('ws-heatmap-img');
+      if (map.getSource('ws-heatmap-src')) map.removeSource('ws-heatmap-src');
+      const overlay = buildHazardHeatmapOverlay(anchors, region?.polygon);
+      if (overlay) {
+        map.addSource('ws-heatmap-img', {
+          type: 'image',
+          url: overlay.url,
+          coordinates: overlay.coordinates,
+        });
+        const beforeLayer = map.getLayer('ws-ie-markers:circle') ? 'ws-ie-markers:circle' : undefined;
+        map.addLayer(
+          {
+            id: 'ws-heatmap:layer',
+            type: 'raster',
+            source: 'ws-heatmap-img',
+            paint: {
+              'raster-opacity': hm.visible ? hm.opacity * 0.82 : 0,
+              'raster-fade-duration': 0,
+            },
+          },
+          beforeLayer,
+        );
+      }
     }
     if (map.getLayer('ws-heatmap:layer')) {
       map.setLayoutProperty('ws-heatmap:layer', 'visibility', hm.visible ? 'visible' : 'none');
-      map.setPaintProperty('ws-heatmap:layer', 'heatmap-opacity', hm.visible ? hm.opacity : 0);
+      map.setPaintProperty('ws-heatmap:layer', 'raster-opacity', hm.visible ? hm.opacity * 0.82 : 0);
     }
 
     // comparison pair highlight

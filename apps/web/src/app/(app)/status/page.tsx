@@ -2,7 +2,8 @@
 
 /** Live system status — API, database, storage, models, providers. */
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { RefreshCw, ServerCog } from 'lucide-react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 
@@ -21,12 +22,28 @@ const STATE_TONE = {
 
 export default function StatusPage() {
   usePageTitle('System Status');
+  const router = useRouter();
   const queryClient = useQueryClient();
   const [checkedAt, setCheckedAt] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    fetch('/api/admin/auth')
+      .then((r) => r.json())
+      .then((d: { authenticated?: boolean }) => {
+        if (!d.authenticated) {
+          router.replace('/dashboard');
+        } else {
+          setIsAdmin(true);
+        }
+      })
+      .catch(() => router.replace('/dashboard'));
+  }, [router]);
 
   const healthQuery = useQuery({
     queryKey: ['health'],
     queryFn: () => healthApi.probe(),
+    enabled: isAdmin === true,
     refetchInterval: 30_000,
     staleTime: 10_000,
   });
@@ -38,9 +55,14 @@ export default function StatusPage() {
       setCheckedAt(new Date().toISOString());
       return report;
     },
+    enabled: isAdmin === true,
     retry: false,
     refetchInterval: 30_000,
   });
+
+  if (isAdmin !== true) {
+    return null;
+  }
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ['system-status'] });

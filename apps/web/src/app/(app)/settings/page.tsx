@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Database, LogOut, Radar, ShieldCheck, Trash2 } from 'lucide-react';
+import { LogOut, Radar, ShieldCheck, Trash2 } from 'lucide-react';
 
 import { Avatar } from '@/components/auth/google-sign-in';
 import { usePageTitle } from '@/components/shell/shell-context';
@@ -215,16 +215,13 @@ export default function SettingsPage() {
         </Panel>
 
         {/* providers + models */}
-        <Panel title="Data providers & models" subtitle="Availability comes from live system status">
+        <Panel title="Data providers & models" subtitle="Active inference & Earth data integrations">
           <div className="flex flex-wrap items-center gap-3">
-            <Link href="/status" className="flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-[12.5px] text-ink-dim transition-colors hover:border-primary/50 hover:text-primary">
-              <StatusDot state="not_configured" /> <Database className="h-3.5 w-3.5" /> Provider status
-            </Link>
             <Link href="/models" className="flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-[12.5px] text-ink-dim transition-colors hover:border-primary/50 hover:text-primary">
               <StatusDot state="degraded" /> <Radar className="h-3.5 w-3.5" /> Model registry
             </Link>
             <span className="text-[12px] text-ink-faint">
-              Providers that are not deployed are labelled NOT CONFIGURED throughout the app.
+              Live Sentinel-2 STAC, Open-Meteo ERA5, and Google News feeds are queried on demand per investigation.
             </span>
           </div>
         </Panel>

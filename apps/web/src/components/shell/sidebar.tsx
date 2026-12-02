@@ -12,7 +12,6 @@ import {
   LayoutDashboard,
   Plus,
   Settings,
-  ServerCog,
   Telescope,
   Waypoints,
 } from 'lucide-react';
@@ -125,23 +124,6 @@ export function Sidebar({
             );
           })}
         </ul>
-
-        {/* system status */}
-        <div className="mt-4 border-t border-line pt-3">
-          <Link
-            href="/status"
-            onClick={onNavigate}
-            className={cn(
-              'flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] transition-all',
-              pathname.startsWith('/status')
-                ? 'glass-option-active text-white'
-                : 'border border-transparent text-ink-dim hover:border-primary/20 hover:bg-elevated hover:text-ink',
-            )}
-          >
-            <ServerCog className="h-4 w-4 shrink-0" />
-            {!compact && <span>System Status</span>}
-          </Link>
-        </div>
       </nav>
 
       {/* account */}
