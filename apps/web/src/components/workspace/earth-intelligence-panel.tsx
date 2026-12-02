@@ -186,7 +186,16 @@ export function EarthIntelligencePanel({
   useEffect(() => {
     if (!region?.name) return;
     let active = true;
-    const topic = [region.name.split(',')[0], question ? question.split(' ').slice(0, 3).join(' ') : ''].filter(Boolean).join(' ');
+    const cleanRegion = region.name.replace(/\s*\(\+\d+\s+locations?\)/gi, '').split(',')[0].trim();
+    const keywords = question
+      ? question
+          .replace(/[^\w\s]/g, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length > 4 && !/^(between|during|cause|caused|these|those|which|where|about|their|flooding|alone|more|than)$/i.test(w))
+          .slice(0, 3)
+          .join(' ')
+      : '';
+    const topic = [cleanRegion, keywords].filter(Boolean).join(' ');
     const t = window.setTimeout(() => {
       setNewsLoading(true);
       fetch(`/api/earth/news?q=${encodeURIComponent(topic)}&start=${start}&end=${end}`)
@@ -532,8 +541,14 @@ export function EarthIntelligencePanel({
               </button>
             </div>
             {auditResult && (
-              <ul className="space-y-2 pt-1">
-                {auditResult.map((r, idx) => (
+              <div className="space-y-2.5 pt-1">
+                {auditResult.some((r) => r.status === 'flag') && (
+                  <div className="rounded-xl border border-danger/40 bg-danger/10 p-3 text-[12.5px] font-medium text-danger">
+                    ⚠ Potential False / Contradicted Information Detected — The given claim or hypothesis conflicts with verified Earth data. Please check into it.
+                  </div>
+                )}
+                <ul className="space-y-2">
+                  {auditResult.map((r, idx) => (
                   <li
                     key={idx}
                     className={`flex items-start gap-2.5 rounded-xl border p-3 text-[12.5px] ${
@@ -557,7 +572,8 @@ export function EarthIntelligencePanel({
                     </div>
                   </li>
                 ))}
-              </ul>
+                </ul>
+              </div>
             )}
           </div>
         )}

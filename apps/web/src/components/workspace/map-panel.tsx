@@ -71,10 +71,10 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
     saveSettings({ defaultBasemap: next });
   };
   const [layers, setLayers] = useState<LayerDef[]>([
-    { id: 'roi', label: 'Region of interest', color: DESIGN_COLORS.primary, visible: true, opacity: 0.12 },
+    { id: 'roi', label: 'Region outline', color: DESIGN_COLORS.primary, visible: false, opacity: 0.08 },
     { id: 'footprints', label: 'Scene footprints', color: DESIGN_COLORS.accent, visible: true, opacity: 0.2 },
-    { id: 'heatmap', label: 'Spatial heatmap', color: '#e65100', visible: true, opacity: 0.75 },
-    { id: 'markers', label: 'Evidence markers', color: DESIGN_COLORS.primary, visible: true, opacity: 0.9 },
+    { id: 'heatmap', label: 'Affected area heatmap', color: '#dc2626', visible: true, opacity: 0.85 },
+    { id: 'markers', label: 'Places & markers', color: DESIGN_COLORS.primary, visible: true, opacity: 0.95 },
   ]);
   const [compareAOverride, setCompareAOverride] = useState<string | null>(null);
   const [compareBOverride, setCompareBOverride] = useState<string | null>(null);
@@ -104,31 +104,43 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
     const map = mapRef.current;
     if (!map) return;
 
-    // ROI
+    // Place-name reference labels overlay so Satellite basemap shows cities & landmarks
+    if (!map.getSource('ws-place-labels-src')) {
+      map.addSource('ws-place-labels-src', {
+        type: 'raster',
+        tiles: ['https://basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}.png'],
+        tileSize: 256,
+        attribution: '© OpenStreetMap · © CARTO',
+      });
+      map.addLayer({
+        id: 'ws-place-labels:raster',
+        type: 'raster',
+        source: 'ws-place-labels-src',
+        paint: { 'raster-opacity': 0.92 },
+      });
+    }
+
+    // ROI (hidden by default — no black box cluttering the map)
     if (region && region.polygon.length >= 3) {
       const roi = layerState('roi');
       upsertGeoJsonLayer(map, 'ws-roi', polygonFeature(region.polygon), {
         fill: roi.color,
         line: roi.color,
         fillOpacity: roi.visible ? roi.opacity : 0,
-        lineWidth: 1.8,
+        lineWidth: 1.5,
       });
       if (map.getLayer('ws-roi:fill')) map.setPaintProperty('ws-roi:fill', 'fill-opacity', roi.visible ? roi.opacity : 0);
-      if (map.getLayer('ws-roi:line')) map.setPaintProperty('ws-roi:line', 'line-opacity', roi.visible ? 0.9 : 0);
+      if (map.getLayer('ws-roi:line')) map.setPaintProperty('ws-roi:line', 'line-opacity', roi.visible ? 0.55 : 0);
     } else if (map.getSource('ws-roi')) {
       upsertGeoJsonLayer(map, 'ws-roi', { type: 'FeatureCollection', features: [] }, {});
       if (map.getLayer('ws-roi:fill')) map.setPaintProperty('ws-roi:fill', 'fill-opacity', 0);
       if (map.getLayer('ws-roi:line')) map.setPaintProperty('ws-roi:line', 'line-opacity', 0);
     }
 
-    // extracted corpus locations (all geocoded places / coordinates)
-    const ieFeatures: GeoJSON.Feature[] = [];
+    // extracted corpus locations (geocoded places & labels; no black polygon box)
     const ieMarkerFeatures: GeoJSON.Feature[] = [];
     for (const loc of extractedLocations ?? []) {
       if (!loc.geocoded) continue;
-      if (loc.polygon && loc.polygon.length >= 3) {
-        ieFeatures.push(polygonFeature(loc.polygon as LngLat[]));
-      }
       if (loc.lng !== null && loc.lat !== null) {
         ieMarkerFeatures.push({
           type: 'Feature',
@@ -137,13 +149,7 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
         });
       }
     }
-    const roi = layerState('roi');
-    upsertGeoJsonLayer(map, 'ws-ie-regions', { type: 'FeatureCollection', features: ieFeatures }, {
-      fill: '#0b0c10',
-      line: '#0b0c10',
-      fillOpacity: roi.visible ? 0.08 : 0,
-      lineWidth: 1.5,
-    });
+    const mk = layerState('markers');
     const ieMarkerSrc = map.getSource('ws-ie-markers') as { setData: (d: unknown) => void } | undefined;
     if (ieMarkerSrc) {
       ieMarkerSrc.setData({ type: 'FeatureCollection', features: ieMarkerFeatures });
@@ -154,12 +160,35 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
         type: 'circle',
         source: 'ws-ie-markers',
         paint: {
-          'circle-color': '#0b0c10',
-          'circle-radius': 7,
-          'circle-stroke-width': 2,
-          'circle-stroke-color': '#ffffff',
+          'circle-color': '#ffffff',
+          'circle-radius': 6,
+          'circle-stroke-width': 2.5,
+          'circle-stroke-color': '#dc2626',
         },
       });
+      map.addLayer({
+        id: 'ws-ie-markers:label',
+        type: 'symbol',
+        source: 'ws-ie-markers',
+        layout: {
+          'text-field': ['get', 'name'],
+          'text-size': 12,
+          'text-offset': [0, 1.3],
+          'text-anchor': 'top',
+          'text-allow-overlap': false,
+        },
+        paint: {
+          'text-color': '#ffffff',
+          'text-halo-color': 'rgba(11, 12, 16, 0.9)',
+          'text-halo-width': 1.8,
+        },
+      });
+    }
+    if (map.getLayer('ws-ie-markers:circle')) {
+      map.setLayoutProperty('ws-ie-markers:circle', 'visibility', mk.visible ? 'visible' : 'none');
+    }
+    if (map.getLayer('ws-ie-markers:label')) {
+      map.setLayoutProperty('ws-ie-markers:label', 'visibility', mk.visible ? 'visible' : 'none');
     }
 
     // scene footprints
@@ -175,7 +204,6 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
     if (map.getLayer('ws-footprints:line')) map.setPaintProperty('ws-footprints:line', 'line-opacity', fp.visible ? 0.8 : 0);
 
     // evidence markers (from provenance.coordinates OR linked image centroid)
-    const mk = layerState('markers');
     const imageById = new Map(images.map((i) => [i.id, i]));
     const markerFeatures: GeoJSON.Feature[] = [];
     for (const item of evidence) {
@@ -248,18 +276,18 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
         source: 'ws-heatmap-src',
         paint: {
           'heatmap-weight': 1,
-          'heatmap-intensity': 1.2,
-          'heatmap-radius': 34,
+          'heatmap-intensity': 1.4,
+          'heatmap-radius': 44,
           'heatmap-opacity': hm.visible ? hm.opacity : 0,
           'heatmap-color': [
             'interpolate',
             ['linear'],
             ['heatmap-density'],
-            0, 'rgba(33, 102, 172, 0)',
-            0.25, 'rgba(103, 169, 207, 0.55)',
-            0.5, 'rgba(253, 219, 199, 0.7)',
-            0.75, 'rgba(239, 138, 98, 0.85)',
-            1, 'rgba(178, 24, 43, 0.95)',
+            0, 'rgba(0, 0, 0, 0)',
+            0.2, 'rgba(34, 197, 94, 0.58)',
+            0.45, 'rgba(250, 204, 21, 0.74)',
+            0.7, 'rgba(249, 115, 22, 0.88)',
+            1, 'rgba(220, 38, 38, 0.96)',
           ],
         },
       });
