@@ -12,6 +12,7 @@
 [![Next.js](https://img.shields.io/badge/Next.js-16.3-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostGIS-16--3.4-336791?style=for-the-badge&logo=postgresql)](https://postgis.net/)
+[![Three.js](https://img.shields.io/badge/Three.js-WebGL2-black?style=for-the-badge&logo=three.js)](https://threejs.org/)
 
 <p align="center">
   <a href="#-project-overview">Overview</a> •
@@ -252,12 +253,12 @@ python -m unittest discover -s tests -v
 
 ## 👥 Team Details
 
-| Contributor | Role | Focus Areas | Contact |
+| Name | Register Number | Email |
 |:---|:---|:---|:---|
-| **Aadidev J** | Lead Architect & Full-Stack Developer | Full-Stack Architecture, Next.js Liquid Glass UI, FastAPI Backend, GIS Integration | [@aadidevj007](https://github.com/aadidevj007) · [Email](mailto:aadidevj4@gmail.com) |
-| **SAATRAAI Engineering Core** | AI & Remote Sensing Research | Spatiotemporal Reasoning, Bi-Temporal Change Detection, Falsification Engines | SIH 2026 Innovation Team |
+| **Aadidev J** | 99230041022 | 99230041022@klu.ac.in |
+| **S Ganesh Kumar** | 99230041090 | 99230041090@klu.ac.in |
+| **K Sai Nithi** | 99230041098 | 99230041098@klu.ac.in |
 
-- **Project Submission**: Smart India Hackathon 2026 (SIH) — `SIH26167`
 - **Repository**: [https://github.com/aadidevj007/Saatraai](https://github.com/aadidevj007/Saatraai)
 
 ---
