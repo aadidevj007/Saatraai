@@ -166,8 +166,8 @@ SAATRAAI/
 
 Fresh screenshots captured directly from the live production deployment at [saatraai.vercel.app](https://saatraai.vercel.app/):
 
-### Public Liquid Glass Experience
-| Liquid Glass Space Landing Page | Liquid Glass Google Sign-In |
+### Public Experience
+| Space Landing Page | Google Sign-In |
 |:---:|:---:|
 | ![Landing Page](docs/qa/screenshots/landing.png) | ![Google Sign-In](docs/qa/screenshots/sign_in.png) |
 
