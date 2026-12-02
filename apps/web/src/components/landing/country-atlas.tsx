@@ -7,6 +7,7 @@
 import { useState, useCallback } from 'react';
 import { Compass, ArrowUpRight } from 'lucide-react';
 import { getCountryRecords } from '@/components/three/earth-globe';
+import { cn } from '@/lib/utils';
 
 export type WeatherSnapshot = {
   temperature: number;
@@ -149,17 +150,17 @@ export function CountryAtlasSection({
                     key={name}
                     type="button"
                     onClick={() => handleSelectChange(name)}
-                    className={`flex items-center justify-between gap-1.5 rounded-xl px-3 py-2.5 text-[12.5px] font-medium active:scale-[0.97] ${
+                    className={`glass-option flex items-center justify-between gap-1.5 rounded-xl px-3 py-2.5 text-[12.5px] font-medium active:scale-[0.97] ${
                       isSelected
-                        ? 'glass-option-active text-white font-semibold'
-                        : 'glass-option text-ink-dim hover:text-ink'
+                        ? 'glass-option-active border-white/50 bg-white/25 font-semibold text-white'
+                        : 'text-ink-dim hover:text-ink'
                     }`}
                   >
-                    <span className="flex items-center gap-1.5">
-                      <Compass className={`h-3.5 w-3.5 ${isSelected ? 'text-white' : 'text-ink-faint'}`} />
-                      {name}
+                    <span className={cn('flex items-center gap-1.5', isSelected ? 'text-white' : undefined)}>
+                      <Compass className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-white' : 'text-ink-faint'}`} />
+                      <span>{name}</span>
                     </span>
-                    <ArrowUpRight className="h-3.5 w-3.5 opacity-60" />
+                    <ArrowUpRight className={`h-3.5 w-3.5 shrink-0 ${isSelected ? 'text-white opacity-90' : 'opacity-60'}`} />
                   </button>
                 );
               })}

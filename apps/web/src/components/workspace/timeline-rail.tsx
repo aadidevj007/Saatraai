@@ -61,33 +61,46 @@ export function TimelineRail({
       </div>
 
       <div className="flex min-h-0 flex-1 gap-4 overflow-x-auto px-4 py-2">
-        {years.map(([year, yearEvents]) => (
-          <div key={year} className="flex shrink-0 flex-col">
-            <div className="mb-1 font-mono text-[10.5px] font-semibold tracking-wider text-ink-dim">{year}</div>
-            <div className="flex max-h-full flex-wrap gap-1.5">
-              {yearEvents.map((event) => {
-                const style = KIND_STYLE[event.kind] ?? KIND_STYLE.evidence;
-                const Icon = style.icon;
-                const active = selectedId === event.id;
-                return (
-                  <button
-                    key={event.id}
-                    onClick={() => onSelect(event)}
-                    title={`${formatDate(event.date)} · ${event.title}\n${event.description}`}
-                    className={cn(
-                      'flex max-w-56 items-center gap-1.5 rounded-lg px-2.5 py-1 text-left transition-all',
-                      active ? 'glass-option-active text-white' : 'glass-option',
-                    )}
-                  >
-                    <Icon className="h-3 w-3 shrink-0" style={{ color: style.color }} />
-                    <span className="truncate text-[11px] text-ink-dim">{event.title}</span>
-                    {event.demo && <span className="font-mono text-[8.5px] text-secondary">DEMO</span>}
-                  </button>
-                );
-              })}
+        {years.map(([year, yearEvents]) => {
+          const density = Math.min(1, yearEvents.length / Math.max(1, events.length));
+          const auraAlpha = (0.04 + density * 0.14).toFixed(2);
+          return (
+            <div
+              key={year}
+              className="flex shrink-0 flex-col rounded-xl border border-line/60 px-2.5 py-1.5"
+              style={{
+                background: `radial-gradient(circle at 25% 20%, rgba(11, 12, 16, ${auraAlpha}), rgba(61, 155, 185, ${(Number(auraAlpha) * 0.7).toFixed(2)}) 65%, transparent)`,
+              }}
+            >
+              <div className="mb-1 flex items-center gap-2 font-mono text-[10.5px] font-semibold tracking-wider text-ink-dim">
+                <span>{year}</span>
+                <span className="rounded bg-black/5 px-1.5 py-0.5 text-[9px] text-ink-faint">{yearEvents.length}</span>
+              </div>
+              <div className="flex max-h-full flex-wrap gap-1.5">
+                {yearEvents.map((event) => {
+                  const style = KIND_STYLE[event.kind] ?? KIND_STYLE.evidence;
+                  const Icon = style.icon;
+                  const active = selectedId === event.id;
+                  return (
+                    <button
+                      key={event.id}
+                      onClick={() => onSelect(event)}
+                      title={`${formatDate(event.date)} · ${event.title}\n${event.description}`}
+                      className={cn(
+                        'flex max-w-56 items-center gap-1.5 rounded-lg px-2.5 py-1 text-left transition-all',
+                        active ? 'glass-option-active text-white' : 'glass-option',
+                      )}
+                    >
+                      <Icon className="h-3 w-3 shrink-0" style={{ color: active ? '#ffffff' : style.color }} />
+                      <span className={cn('truncate text-[11px]', active ? 'text-white' : 'text-ink-dim')}>{event.title}</span>
+                      {event.demo && <span className={cn('font-mono text-[8.5px]', active ? 'text-white/70' : 'text-secondary')}>DEMO</span>}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

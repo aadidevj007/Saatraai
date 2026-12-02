@@ -4,11 +4,11 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Map as MapLibreMap } from 'maplibre-gl';
-import { Layers, MapPin, SplitSquareHorizontal } from 'lucide-react';
+import { Layers, Mountain, SplitSquareHorizontal } from 'lucide-react';
 
 import { BaseMap, upsertGeoJsonLayer } from '@/components/map/base-map';
-import { Badge, Slider } from '@/components/ui';
-import type { EvidenceRecord, IngestedImage } from '@/lib/api/types';
+import { Slider } from '@/components/ui';
+import type { EvidenceRecord, ExtractedLocation, IngestedImage } from '@/lib/api/types';
 import type { RegionSelection } from '@/lib/investigation-config';
 import type { TimelineEvent } from '@/lib/analysis/timeline';
 import type { BasemapId } from '@/lib/map/styles';
@@ -18,6 +18,7 @@ import { DESIGN_COLORS } from '@/lib/design-tokens';
 
 export interface MapPanelProps {
   region: RegionSelection | null;
+  extractedLocations?: ExtractedLocation[];
   images: IngestedImage[];
   evidence: EvidenceRecord[];
   selectedEvent: TimelineEvent | null;
@@ -25,7 +26,7 @@ export interface MapPanelProps {
 }
 
 interface LayerDef {
-  id: 'roi' | 'footprints' | 'markers';
+  id: 'roi' | 'footprints' | 'markers' | 'heatmap';
   label: string;
   color: string;
   visible: boolean;
@@ -62,7 +63,7 @@ function polygonFeature(ring: LngLat[]): GeoJSON.Feature {
   };
 }
 
-export function MapPanel({ region, images, evidence, selectedEvent, selectedEvidence }: MapPanelProps) {
+export function MapPanel({ region, extractedLocations, images, evidence, selectedEvent, selectedEvidence }: MapPanelProps) {
   const mapRef = useRef<MapLibreMap | null>(null);
   const [basemap, setBasemapState] = useState<BasemapId>('satellite');
   const setBasemap = (next: BasemapId) => {
@@ -72,11 +73,13 @@ export function MapPanel({ region, images, evidence, selectedEvent, selectedEvid
   const [layers, setLayers] = useState<LayerDef[]>([
     { id: 'roi', label: 'Region of interest', color: DESIGN_COLORS.primary, visible: true, opacity: 0.12 },
     { id: 'footprints', label: 'Scene footprints', color: DESIGN_COLORS.accent, visible: true, opacity: 0.2 },
+    { id: 'heatmap', label: 'Spatial heatmap', color: '#e65100', visible: true, opacity: 0.75 },
     { id: 'markers', label: 'Evidence markers', color: DESIGN_COLORS.primary, visible: true, opacity: 0.9 },
   ]);
   const [compareAOverride, setCompareAOverride] = useState<string | null>(null);
   const [compareBOverride, setCompareBOverride] = useState<string | null>(null);
   const [compareOpacity, setCompareOpacity] = useState(0.5);
+  const [terrain3d, setTerrain3d] = useState(false);
 
   const drawableImages = useMemo(() => images.map((img) => ({ img, bounds: readBounds(img) })).filter((x) => x.bounds), [images]);
 
@@ -118,6 +121,47 @@ export function MapPanel({ region, images, evidence, selectedEvent, selectedEvid
       if (map.getLayer('ws-roi:line')) map.setPaintProperty('ws-roi:line', 'line-opacity', 0);
     }
 
+    // extracted corpus locations (all geocoded places / coordinates)
+    const ieFeatures: GeoJSON.Feature[] = [];
+    const ieMarkerFeatures: GeoJSON.Feature[] = [];
+    for (const loc of extractedLocations ?? []) {
+      if (!loc.geocoded) continue;
+      if (loc.polygon && loc.polygon.length >= 3) {
+        ieFeatures.push(polygonFeature(loc.polygon as LngLat[]));
+      }
+      if (loc.lng !== null && loc.lat !== null) {
+        ieMarkerFeatures.push({
+          type: 'Feature',
+          properties: { name: loc.name, role: loc.role },
+          geometry: { type: 'Point', coordinates: [loc.lng, loc.lat] },
+        });
+      }
+    }
+    const roi = layerState('roi');
+    upsertGeoJsonLayer(map, 'ws-ie-regions', { type: 'FeatureCollection', features: ieFeatures }, {
+      fill: '#0b0c10',
+      line: '#0b0c10',
+      fillOpacity: roi.visible ? 0.08 : 0,
+      lineWidth: 1.5,
+    });
+    const ieMarkerSrc = map.getSource('ws-ie-markers') as { setData: (d: unknown) => void } | undefined;
+    if (ieMarkerSrc) {
+      ieMarkerSrc.setData({ type: 'FeatureCollection', features: ieMarkerFeatures });
+    } else {
+      map.addSource('ws-ie-markers', { type: 'geojson', data: { type: 'FeatureCollection', features: ieMarkerFeatures } });
+      map.addLayer({
+        id: 'ws-ie-markers:circle',
+        type: 'circle',
+        source: 'ws-ie-markers',
+        paint: {
+          'circle-color': '#0b0c10',
+          'circle-radius': 7,
+          'circle-stroke-width': 2,
+          'circle-stroke-color': '#ffffff',
+        },
+      });
+    }
+
     // scene footprints
     const fp = layerState('footprints');
     const footprintFeatures = drawableImages.map(({ bounds }) => polygonFeature(boundsPolygon(bounds as [number, number, number, number])));
@@ -130,11 +174,23 @@ export function MapPanel({ region, images, evidence, selectedEvent, selectedEvid
     if (map.getLayer('ws-footprints:fill')) map.setPaintProperty('ws-footprints:fill', 'fill-opacity', fp.visible ? fp.opacity : 0);
     if (map.getLayer('ws-footprints:line')) map.setPaintProperty('ws-footprints:line', 'line-opacity', fp.visible ? 0.8 : 0);
 
-    // evidence markers (centroid of the scene each evidence item references)
+    // evidence markers (from provenance.coordinates OR linked image centroid)
     const mk = layerState('markers');
     const imageById = new Map(images.map((i) => [i.id, i]));
     const markerFeatures: GeoJSON.Feature[] = [];
     for (const item of evidence) {
+      const provCoords =
+        Array.isArray(item.provenance?.coordinates) && item.provenance.coordinates.length === 2
+          ? ([Number(item.provenance.coordinates[0]), Number(item.provenance.coordinates[1])] as [number, number])
+          : null;
+      if (provCoords && Number.isFinite(provCoords[0]) && Number.isFinite(provCoords[1])) {
+        markerFeatures.push({
+          type: 'Feature',
+          properties: { id: item.id, polarity: item.polarity, summary: item.summary.slice(0, 120) },
+          geometry: { type: 'Point', coordinates: provCoords },
+        });
+        continue;
+      }
       const image = item.image_id ? imageById.get(item.image_id) : undefined;
       const bounds = image ? readBounds(image) : null;
       if (!bounds) continue;
@@ -175,6 +231,44 @@ export function MapPanel({ region, images, evidence, selectedEvent, selectedEvid
       map.setLayoutProperty('ws-markers:circle', 'visibility', mk.visible ? 'visible' : 'none');
     }
 
+    // spatial heatmap (combines evidence markers + extracted geocoded locations)
+    const hm = layerState('heatmap');
+    const heatFeatures: GeoJSON.Feature[] = [...markerFeatures, ...ieMarkerFeatures];
+    const heatSource = map.getSource('ws-heatmap-src') as { setData: (d: unknown) => void } | undefined;
+    if (heatSource) {
+      heatSource.setData({ type: 'FeatureCollection', features: heatFeatures });
+    } else {
+      map.addSource('ws-heatmap-src', {
+        type: 'geojson',
+        data: { type: 'FeatureCollection', features: heatFeatures },
+      });
+      map.addLayer({
+        id: 'ws-heatmap:layer',
+        type: 'heatmap',
+        source: 'ws-heatmap-src',
+        paint: {
+          'heatmap-weight': 1,
+          'heatmap-intensity': 1.2,
+          'heatmap-radius': 34,
+          'heatmap-opacity': hm.visible ? hm.opacity : 0,
+          'heatmap-color': [
+            'interpolate',
+            ['linear'],
+            ['heatmap-density'],
+            0, 'rgba(33, 102, 172, 0)',
+            0.25, 'rgba(103, 169, 207, 0.55)',
+            0.5, 'rgba(253, 219, 199, 0.7)',
+            0.75, 'rgba(239, 138, 98, 0.85)',
+            1, 'rgba(178, 24, 43, 0.95)',
+          ],
+        },
+      });
+    }
+    if (map.getLayer('ws-heatmap:layer')) {
+      map.setLayoutProperty('ws-heatmap:layer', 'visibility', hm.visible ? 'visible' : 'none');
+      map.setPaintProperty('ws-heatmap:layer', 'heatmap-opacity', hm.visible ? hm.opacity : 0);
+    }
+
     // comparison pair highlight
     const a = drawableImages.find((x) => x.img.id === compareA);
     const b = drawableImages.find((x) => x.img.id === compareB);
@@ -197,13 +291,39 @@ export function MapPanel({ region, images, evidence, selectedEvent, selectedEvid
     if (map.getLayer('ws-compare-a:fill')) map.setPaintProperty('ws-compare-a:fill', 'fill-opacity', 0);
     if (map.getLayer('ws-compare-b:fill')) map.setPaintProperty('ws-compare-b:fill', 'fill-opacity', compareOpacity);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [region, drawableImages, evidence, layers, compareA, compareB, compareOpacity, images]);
+  }, [region, extractedLocations, drawableImages, evidence, layers, compareA, compareB, compareOpacity, images]);
+
+  /* 3D terrain toggle */
+  useEffect(() => {
+    const map = mapRef.current;
+    if (!map) return;
+    if (terrain3d) {
+      if (!map.getSource('ws-terrain-dem')) {
+        map.addSource('ws-terrain-dem', {
+          type: 'raster-dem',
+          tiles: ['https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png'],
+          encoding: 'terrarium',
+          tileSize: 256,
+          maxzoom: 14,
+        });
+      }
+      map.setTerrain({ source: 'ws-terrain-dem', exaggeration: 1.5 });
+      map.easeTo({ pitch: 50, duration: 600 });
+    } else {
+      map.setTerrain(null);
+      map.easeTo({ pitch: 0, duration: 500 });
+    }
+  }, [terrain3d]);
 
   /* fly to a selected evidence item / timeline event */
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
     const focus = (): LngLat | null => {
+      const evCoords = selectedEvidence?.provenance?.coordinates;
+      if (Array.isArray(evCoords) && evCoords.length === 2) {
+        return [Number(evCoords[0]), Number(evCoords[1])];
+      }
       if (selectedEvidence?.image_id) {
         const image = images.find((i) => i.id === selectedEvidence.image_id);
         const bounds = image ? readBounds(image) : null;
@@ -280,81 +400,93 @@ export function MapPanel({ region, images, evidence, selectedEvent, selectedEvid
               </div>
             ))}
           </div>
-          <div className="mt-3 border-t border-line pt-2 font-mono text-[9.5px] uppercase tracking-wider text-ink-faint">
-            {drawableImages.length} scene footprint{drawableImages.length === 1 ? '' : 's'} · {evidence.filter((e) => e.image_id).length} evidence markers
+          <div className="mt-3 border-t border-line pt-2.5">
+            <button
+              type="button"
+              onClick={() => setTerrain3d((v) => !v)}
+              aria-pressed={terrain3d}
+              className={`flex w-full items-center justify-between rounded-lg border px-2.5 py-1.5 text-[11.5px] font-medium transition ${
+                terrain3d
+                  ? 'border-primary bg-primary text-white'
+                  : 'border-line bg-elevated text-ink-dim hover:text-ink'
+              }`}
+            >
+              <span className="flex items-center gap-1.5">
+                <Mountain className="h-3.5 w-3.5" /> 3D Terrain
+              </span>
+              <span className="font-mono text-[9.5px]">{terrain3d ? 'ON' : 'OFF'}</span>
+            </button>
+          </div>
+          <div className="mt-2.5 border-t border-line pt-2 font-mono text-[9.5px] uppercase tracking-wider text-ink-faint">
+            {(extractedLocations ?? []).filter((l) => l.geocoded).length} locations pinned ·{' '}
+            {evidence.filter((e) => Boolean(e.image_id || (Array.isArray(e.provenance?.coordinates) && e.provenance.coordinates.length === 2))).length}{' '}
+            findings mapped
+            {drawableImages.length > 0 ? ` · ${drawableImages.length} images` : ''}
           </div>
         </div>
       </div>
 
-      {/* scene comparison strip */}
-      <div className="shrink-0 border-t border-line bg-surface px-4 py-3">
-        <div className="flex flex-wrap items-center gap-3">
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-dim">
-            <SplitSquareHorizontal className="h-3.5 w-3.5" /> Temporal comparison
-          </span>
-
-          <select
-            value={compareA}
-            onChange={(e) => setCompareAOverride(e.target.value)}
-            className="h-7 rounded-md border border-line bg-inputbg px-2 text-[12px] text-ink"
-            aria-label="Scene A (before)"
-          >
-            <option value="">Scene A (before)…</option>
-            {drawableImages.map(({ img }) => (
-              <option key={img.id} value={img.id}>
-                {img.acquisition_at?.slice(0, 10) ?? 'no date'} · {img.original_filename}
-              </option>
-            ))}
-          </select>
-
-          <span className="font-mono text-[10px] uppercase tracking-wider text-primary">vs</span>
-
-          <select
-            value={compareB}
-            onChange={(e) => setCompareBOverride(e.target.value)}
-            className="h-7 rounded-md border border-line bg-inputbg px-2 text-[12px] text-ink"
-            aria-label="Scene B (after)"
-          >
-            <option value="">Scene B (after)…</option>
-            {drawableImages.map(({ img }) => (
-              <option key={img.id} value={img.id}>
-                {img.acquisition_at?.slice(0, 10) ?? 'no date'} · {img.original_filename}
-              </option>
-            ))}
-          </select>
-
-          <div className="flex min-w-40 items-center gap-2">
-            <span className="font-mono text-[9.5px] uppercase text-ink-faint">B opacity</span>
-            <Slider value={compareOpacity} onChange={setCompareOpacity} ariaLabel="Scene B opacity" />
-            <span className="w-8 font-mono text-[10px] text-ink-dim">{Math.round(compareOpacity * 100)}%</span>
-          </div>
-
-          {aImage && bImage && (
-            <span className="font-mono text-[10px] text-ink-faint">
-              Δ days = {Math.abs(Math.round((Date.parse(bImage.acquisition_at ?? '') - Date.parse(aImage.acquisition_at ?? '')) / 86_400_000)) || '?'}
+      {/* scene comparison strip — only shown when 2+ georeferenced scenes exist */}
+      {drawableImages.length >= 2 && (
+        <div className="shrink-0 border-t border-line bg-surface px-4 py-3">
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-[0.1em] text-ink-dim">
+              <SplitSquareHorizontal className="h-3.5 w-3.5" /> Image comparison
             </span>
-          )}
-          <Badge tone="primary">CHANGE: footprints only</Badge>
-        </div>
 
-        {drawableImages.length < 2 ? (
-          <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-ink-faint">
-            <MapPin className="h-3 w-3" />
-            Scene raster comparison requires at least two ingested scenes — scene rasters are not served by this
-            deployment, so footprints and metadata drive the comparison.
-          </p>
-        ) : (
-          <div className="mt-2 flex flex-wrap gap-4 font-mono text-[10.5px] text-ink-faint">
-            <span className="text-primary">A · {aImage?.original_filename} {aImage ? `(${aImage.width}×${aImage.height} · ${aImage.modality})` : ''}</span>
-            <span className="text-warning">B · {bImage?.original_filename} {bImage ? `(${bImage.width}×${bImage.height} · ${bImage.modality})` : ''}</span>
-            {aImage && (
-              <span>
-                A centroid {formatCoord([(readBounds(aImage)![0] + readBounds(aImage)![2]) / 2, (readBounds(aImage)![1] + readBounds(aImage)![3]) / 2])}
+            <select
+              value={compareA}
+              onChange={(e) => setCompareAOverride(e.target.value)}
+              className="h-7 rounded-md border border-line bg-inputbg px-2 text-[12px] text-ink"
+              aria-label="Scene A (before)"
+            >
+              <option value="">Before image…</option>
+              {drawableImages.map(({ img }) => (
+                <option key={img.id} value={img.id}>
+                  {img.acquisition_at?.slice(0, 10) ?? 'no date'} · {img.original_filename}
+                </option>
+              ))}
+            </select>
+
+            <span className="font-mono text-[10px] uppercase tracking-wider text-primary">vs</span>
+
+            <select
+              value={compareB}
+              onChange={(e) => setCompareBOverride(e.target.value)}
+              className="h-7 rounded-md border border-line bg-inputbg px-2 text-[12px] text-ink"
+              aria-label="Scene B (after)"
+            >
+              <option value="">After image…</option>
+              {drawableImages.map(({ img }) => (
+                <option key={img.id} value={img.id}>
+                  {img.acquisition_at?.slice(0, 10) ?? 'no date'} · {img.original_filename}
+                </option>
+              ))}
+            </select>
+
+            <div className="flex min-w-40 items-center gap-2">
+              <span className="font-mono text-[9.5px] uppercase text-ink-faint">Overlay</span>
+              <Slider value={compareOpacity} onChange={setCompareOpacity} ariaLabel="Scene B opacity" />
+              <span className="w-8 font-mono text-[10px] text-ink-dim">{Math.round(compareOpacity * 100)}%</span>
+            </div>
+
+            {aImage && bImage && (
+              <span className="font-mono text-[10px] text-ink-faint">
+                {Math.abs(Math.round((Date.parse(bImage.acquisition_at ?? '') - Date.parse(aImage.acquisition_at ?? '')) / 86_400_000)) || '?'} days apart
               </span>
             )}
           </div>
-        )}
-      </div>
+          <div className="mt-2 flex flex-wrap gap-4 font-mono text-[10.5px] text-ink-faint">
+            <span className="text-primary">A · {aImage?.original_filename} {aImage ? `(${aImage.width}×${aImage.height})` : ''}</span>
+            <span className="text-warning">B · {bImage?.original_filename} {bImage ? `(${bImage.width}×${bImage.height})` : ''}</span>
+            {aImage && (
+              <span>
+                Center {formatCoord([(readBounds(aImage)![0] + readBounds(aImage)![2]) / 2, (readBounds(aImage)![1] + readBounds(aImage)![3]) / 2])}
+              </span>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }

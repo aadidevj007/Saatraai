@@ -11,7 +11,6 @@ import {
   FileText,
   LayoutDashboard,
   Plus,
-  Radar,
   Settings,
   ServerCog,
   Telescope,
@@ -44,7 +43,6 @@ export const NAV_ITEMS: NavItem[] = [
   { href: '/datasets', label: 'Datasets', icon: Database, match: (p) => p.startsWith('/datasets') },
   { href: '/graph', label: 'Evidence Graph', icon: Waypoints, match: (p) => p.startsWith('/graph') },
   { href: '/reports', label: 'Reports', icon: FileText, match: (p) => p.startsWith('/reports') },
-  { href: '/models', label: 'Models', icon: Radar, match: (p) => p.startsWith('/models') },
   { href: '/settings', label: 'Settings', icon: Settings, match: (p) => p.startsWith('/settings') },
 ];
 
@@ -112,7 +110,7 @@ export function Sidebar({
                   'focus-visible:outline-2 focus-visible:outline-primary',
                   active
                     ? 'glass-option-active text-white'
-                    : 'border border-transparent text-ink-dim hover:border-black/10 hover:bg-black/[0.04] hover:text-ink',
+                    : 'border border-transparent text-ink-dim hover:border-primary/20 hover:bg-elevated hover:text-ink',
                 )}
               >
                 <Icon className="h-4 w-4 shrink-0" />
@@ -137,7 +135,7 @@ export function Sidebar({
               'flex items-center gap-3 rounded-xl px-2.5 py-2 text-[13px] transition-all',
               pathname.startsWith('/status')
                 ? 'glass-option-active text-white'
-                : 'border border-transparent text-ink-dim hover:border-black/10 hover:bg-black/[0.04] hover:text-ink',
+                : 'border border-transparent text-ink-dim hover:border-primary/20 hover:bg-elevated hover:text-ink',
             )}
           >
             <ServerCog className="h-4 w-4 shrink-0" />

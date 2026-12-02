@@ -40,10 +40,10 @@ const EDGE_COLOR: Record<string, string> = {
   ASSOCIATED_WITH: DESIGN_COLORS.neutral,
 };
 
-const COL_WIDTH = 210;
-const ROW_HEIGHT = 96;
-const NODE_W = 168;
-const NODE_H = 58;
+const COL_WIDTH = 240;
+const ROW_HEIGHT = 110;
+const NODE_W = 200;
+const NODE_H = 72;
 
 export default function EvidenceGraphPage() {
   const router = useRouter();
@@ -215,6 +215,20 @@ export default function EvidenceGraphPage() {
                 <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 0 L 10 5 L 0 10 z" fill={DESIGN_COLORS.neutral} />
                 </marker>
+                {/* glow filter for active nodes */}
+                <filter id="node-glow" x="-20%" y="-20%" width="140%" height="140%">
+                  <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#0b0c10" floodOpacity="0.5" />
+                </filter>
+                <filter id="node-glow-active" x="-30%" y="-30%" width="160%" height="160%">
+                  <feDropShadow dx="0" dy="0" stdDeviation="8" floodColor="#0b0c10" floodOpacity="0.9" />
+                </filter>
+                {/* gradient fills per type */}
+                {Object.entries(TYPE_STYLE).map(([type, style]) => (
+                  <linearGradient key={type} id={`grad-${type}`} x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stopColor={style.color} stopOpacity="0.08" />
+                    <stop offset="100%" stopColor={style.color} stopOpacity="0.03" />
+                  </linearGradient>
+                ))}
               </defs>
 
               {/* edges */}
@@ -234,9 +248,9 @@ export default function EvidenceGraphPage() {
                       d={`M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`}
                       fill="none"
                       stroke={EDGE_COLOR[edge.type] ?? DESIGN_COLORS.neutral}
-                      strokeWidth={1.4}
-                      strokeOpacity={0.6}
-                      strokeDasharray={edge.type === 'CONTRADICTS' ? '5 4' : undefined}
+                      strokeWidth={edge.type === 'SUPPORTS' || edge.type === 'CONCLUDES' ? 2 : 1.6}
+                      strokeOpacity={0.7}
+                      strokeDasharray={edge.type === 'CONTRADICTS' ? '6 4' : undefined}
                       markerEnd="url(#arrow)"
                     >
                       <title>{edge.type}</title>
@@ -261,25 +275,35 @@ export default function EvidenceGraphPage() {
                         setActiveNode(node);
                       }}
                       className="cursor-pointer"
+                      style={{ filter: active ? 'drop-shadow(0 0 8px rgba(11,12,16,0.7))' : 'drop-shadow(0 2px 6px rgba(11,12,16,0.12))' }}
                     >
+                      {/* background card */}
                       <rect
                         width={NODE_W}
                         height={NODE_H}
-                        rx={12}
-                        fill={active ? '#0b0c10' : '#ffffff'}
-                        stroke={active ? '#0b0c10' : '#d4d4d8'}
-                        strokeWidth={active ? 2 : 1}
+                        rx={14}
+                        fill={active ? '#0b0c10' : `url(#grad-${node.type})`}
+                        stroke={active ? '#0b0c10' : style.color}
+                        strokeWidth={active ? 2 : 1.2}
+                        strokeOpacity={active ? 1 : 0.5}
                       />
-                      <rect width={4} height={NODE_H} rx={2} fill={style.color} />
-                      <text x={14} y={20} fontSize={9} fill={active ? '#d4d4d8' : style.color} fontFamily="IBM Plex Mono, monospace" letterSpacing={1.2}>
+                      {/* white base under gradient */}
+                      {!active && <rect width={NODE_W} height={NODE_H} rx={14} fill="#ffffff" fillOpacity={0.92} />}
+                      {/* gradient overlay */}
+                      {!active && <rect width={NODE_W} height={NODE_H} rx={14} fill={`url(#grad-${node.type})`} />}
+                      {/* colored left accent */}
+                      <rect width={5} height={NODE_H} rx={3} fill={style.color} fillOpacity={active ? 0.7 : 1} />
+                      {/* type label */}
+                      <text x={16} y={24} fontSize={9.5} fill={active ? '#a1a1aa' : style.color} fontFamily="IBM Plex Mono, monospace" letterSpacing={1.2} fontWeight={600}>
                         {style.label.toUpperCase()}
                       </text>
-                      <text x={14} y={38} fontSize={11} fontWeight={500} fill={active ? '#ffffff' : '#0b0c10'}>
-                        {truncate(node.label, 26)}
+                      {/* main label */}
+                      <text x={16} y={44} fontSize={12} fontWeight={600} fill={active ? '#ffffff' : '#0b0c10'}>
+                        {truncate(node.label, 24)}
                       </text>
                       {node.detail && (
-                        <text x={14} y={51} fontSize={9} fill={active ? '#a1a1aa' : '#52525b'} fontFamily="DM Mono, monospace">
-                          {truncate(node.detail, 30)}
+                        <text x={16} y={62} fontSize={10} fill={active ? '#a1a1aa' : '#52525b'} fontFamily="DM Mono, monospace">
+                          {truncate(node.detail, 28)}
                         </text>
                       )}
                     </g>

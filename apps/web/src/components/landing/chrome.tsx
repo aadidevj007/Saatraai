@@ -22,6 +22,7 @@ const NAV = [
 
 export function LandingHeader() {
   const pathname = usePathname();
+  const isHome = true;
   const [apiState, setApiState] = useState<'checking' | 'online' | 'offline'>('checking');
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -87,8 +88,12 @@ export function LandingHeader() {
       )}
     >
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-5 sm:px-7">
-        <Link href="/" className="rounded-sm" aria-label="SAATRAAI home">
-          <BrandLockup symbolClassName="h-9 w-9" wordmarkClassName="text-[13px]" />
+        <Link
+          href="/"
+          className={cn('rounded-xl transition-all', isHome && 'glass-option px-3 py-1.5')}
+          aria-label="SAATRAAI home"
+        >
+          <BrandLockup symbolClassName="h-8 w-8" wordmarkClassName="text-[13px]" />
         </Link>
 
         <nav className="hidden items-center gap-1.5 md:flex" aria-label="Sections">
@@ -101,8 +106,10 @@ export function LandingHeader() {
                 className={cn(
                   'rounded-xl px-3.5 py-1.5 text-[12.5px] transition-all active:scale-[0.97]',
                   active
-                    ? 'glass-option-active font-medium text-white'
-                    : 'border border-transparent text-ink-dim hover:border-black/10 hover:bg-white/80 hover:text-ink hover:shadow-sm',
+                    ? 'glass-option glass-option-active font-medium text-white'
+                    : isHome
+                      ? 'glass-option text-white/90 hover:text-white'
+                      : 'border border-transparent text-ink-dim hover:border-black/10 hover:bg-white/80 hover:text-ink hover:shadow-sm',
                 )}
               >
                 {item.label}
@@ -112,7 +119,12 @@ export function LandingHeader() {
         </nav>
 
         <div className="flex items-center gap-3">
-          <span className="hidden items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] text-ink-faint sm:flex">
+          <span
+            className={cn(
+              'hidden items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.14em] sm:flex',
+              isHome ? 'glass-option rounded-full px-3 py-1 text-white/85' : 'text-ink-faint',
+            )}
+          >
             <span
               className={`h-1.5 w-1.5 rounded-full ${
                 apiState === 'online'
@@ -124,14 +136,19 @@ export function LandingHeader() {
             />
             API {apiState === 'checking' ? 'CHECKING' : apiState.toUpperCase()}
           </span>
-          <ButtonLink href="/sign-in" variant="ghost" size="sm">
+          <ButtonLink
+            href="/sign-in"
+            variant="ghost"
+            size="sm"
+            className={isHome ? 'glass-option text-white hover:text-white' : undefined}
+          >
             Sign in
           </ButtonLink>
           <ButtonLink
             href="/sign-in"
             variant="primary"
             size="sm"
-            className="hidden sm:inline-flex"
+            className={cn('hidden sm:inline-flex', isHome && 'glass-option glass-option-active text-white')}
             icon={<ArrowRight className="h-3.5 w-3.5" />}
           >
             Get started

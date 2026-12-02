@@ -22,7 +22,7 @@ import type { ConfidenceReport } from '@/lib/analysis/confidence';
 import type { ConclusionRecord, EvidenceRecord, HypothesisRecord } from '@/lib/api/types';
 import type { MissingEvidenceItem } from '@/lib/hooks/use-workspace-model';
 import { DESIGN_COLORS } from '@/lib/design-tokens';
-import { formatDateTime, shortId } from '@/lib/utils';
+import { formatDateTime } from '@/lib/utils';
 
 const PIE_COLORS = { supporting: DESIGN_COLORS.success, contradicting: DESIGN_COLORS.danger, neutral: DESIGN_COLORS.neutral, insufficient: DESIGN_COLORS.warning };
 
@@ -234,6 +234,39 @@ export function AnalysisPanel({
         )}
       </section>
 
+      {/* What would resolve this? (Gap Finder) */}
+      <section>
+        <h4 className="mb-2.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-primary">
+          <HelpCircle className="h-3 w-3" /> What would resolve this?
+        </h4>
+        <div className="space-y-2 rounded-xl border border-line bg-elevated p-3.5 text-[12px] text-ink-dim">
+          {hypotheses.filter((h) => h.assessment_state !== 'supported').length === 0 ? (
+            <p>All recorded hypotheses have reached a supported state based on available evidence.</p>
+          ) : (
+            <ul className="space-y-1.5">
+              {hypotheses
+                .filter((h) => h.assessment_state !== 'supported')
+                .map((h) => {
+                  const hasContradiction = h.evidence.some((e) => e.polarity === 'contradicting');
+                  const hasInsufficient = h.evidence.some((e) => e.polarity === 'insufficient');
+                  return (
+                    <li key={h.id} className="leading-relaxed">
+                      <span className="font-medium text-ink">{h.statement}</span>
+                      <span className="block text-[11.5px] text-ink-faint">
+                        {hasContradiction
+                          ? '→ Needs independent corroborating imagery or field records to resolve conflicting observations.'
+                          : hasInsufficient
+                            ? '→ Blocked by missing external datasets or unconfigured models; upload GeoTIFFs or connect provider.'
+                            : '→ Needs at least one decisive supporting or contradicting observation.'}
+                      </span>
+                    </li>
+                  );
+                })}
+            </ul>
+          )}
+        </div>
+      </section>
+
       {/* missing evidence */}
       <section>
         <h4 className="mb-2.5 flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-warning">
@@ -284,7 +317,6 @@ export function ConclusionPanel({
   return (
     <div className="space-y-4 p-4">
       {conclusions.map((conclusion) => {
-        const hypothesis = conclusion.hypothesis_id;
         return (
           <article key={conclusion.id} className="rounded-xl border border-line bg-card p-4">
             <div className="flex items-center justify-between gap-2">
@@ -305,13 +337,15 @@ export function ConclusionPanel({
               </div>
             )}
             <div className="mt-2 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
-              hypothesis: {hypothesis ? shortId(hypothesis) : 'unlinked'}
-              {confidence && ` · overall ${Math.round(confidence.overall * 100)}%`}
+              {confidence ? `Overall reliability ${Math.round(confidence.overall * 100)}%` : 'Draft summary'}
             </div>
             {conclusion.rationale && (
-              <pre className="mt-2 overflow-x-auto rounded border border-line bg-elevated p-2 font-mono text-[10.5px] text-ink-dim">
-                {JSON.stringify(conclusion.rationale, null, 2)}
-              </pre>
+              <details className="mt-2.5 text-[11px] text-ink-dim">
+                <summary className="cursor-pointer font-medium hover:text-ink">Technical breakdown</summary>
+                <pre className="mt-2 overflow-x-auto rounded border border-line bg-elevated p-2 font-mono text-[10.5px] text-ink-dim">
+                  {JSON.stringify(conclusion.rationale, null, 2)}
+                </pre>
+              </details>
             )}
           </article>
         );

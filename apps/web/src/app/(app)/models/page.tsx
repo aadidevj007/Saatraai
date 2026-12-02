@@ -9,6 +9,7 @@ import { useQuery } from '@tanstack/react-query';
 import { usePageTitle } from '@/components/shell/shell-context';
 import { Badge, ErrorState, LoadingState, Panel, StatusDot } from '@/components/ui';
 import { errorMessage, providerApi, toolApi } from '@/lib/api';
+import type { RegisteredTool } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 
 export default function ModelsPage() {
@@ -17,123 +18,168 @@ export default function ModelsPage() {
   const toolsQuery = useQuery({ queryKey: ['tools'], queryFn: async () => (await toolApi.list()).tools });
   const statusQuery = useQuery({ queryKey: ['system-status'], queryFn: () => providerApi.status(), retry: false });
   const [expanded, setExpanded] = useState<string | null>(null);
+  const [showOptionalGpu, setShowOptionalGpu] = useState(false);
 
   const geochatService = statusQuery.data?.services.find((s) => s.id === 'model_geochat');
   const geochatState = geochatService?.state;
   const geochatDetail = geochatService?.detail;
+
+  const openrouterService = statusQuery.data?.services.find((s) => s.id === 'model_openrouter');
+  const openrouterState = openrouterService?.state;
+  const openrouterDetail = openrouterService?.detail;
+
+  const allTools = toolsQuery.data ?? [];
+  const activeTools = allTools.filter((tool) => {
+    const isGeoChat = tool.model_name.toLowerCase().includes('geochat');
+    return !isGeoChat || geochatState === 'online';
+  });
+  const optionalGpuTools = allTools.filter(
+    (tool) => tool.model_name.toLowerCase().includes('geochat') && geochatState !== 'online',
+  );
+
+  const renderToolCard = (tool: RegisteredTool) => {
+    const integrated = tool.model_name !== 'unintegrated';
+    const isGeoChat = tool.model_name.toLowerCase().includes('geochat');
+    const isOpenRouter = tool.model_name.toLowerCase().includes('openrouter');
+    const activeState = isGeoChat ? geochatState : isOpenRouter ? openrouterState : 'online';
+    const activeDetail = isGeoChat ? geochatDetail : isOpenRouter ? openrouterDetail : undefined;
+    const runtimeUnavailable = (isGeoChat || isOpenRouter) && activeState === 'not_configured';
+    const runtimeDegraded = (isGeoChat || isOpenRouter) && activeState === 'degraded';
+    const badgeTone =
+      !integrated || runtimeUnavailable ? 'danger' : runtimeDegraded ? 'warning' : 'success';
+    const badgeLabel = !integrated
+      ? 'NOT INTEGRATED'
+      : runtimeUnavailable
+        ? 'NOT CONFIGURED'
+        : runtimeDegraded
+          ? 'UNAVAILABLE'
+          : !isGeoChat && !isOpenRouter
+            ? 'AVAILABLE'
+            : activeState === 'online'
+              ? 'AVAILABLE'
+              : 'CHECKING';
+
+    const runtimeStateText = !integrated
+      ? 'Placeholder slot — returns NOT_IMPLEMENTED until a model adapter is wired'
+      : !isGeoChat && !isOpenRouter
+        ? 'Built-in deterministic raster preflight ready'
+        : runtimeUnavailable
+          ? activeDetail ??
+            (isOpenRouter
+              ? 'OPENROUTER_API_KEY is unset on the API host'
+              : 'GEOCHAT_MODEL_PATH is unset on the API host')
+          : runtimeDegraded
+            ? activeDetail ?? 'Configured provider is currently unreachable'
+            : activeState === 'online'
+              ? activeDetail ??
+                (isOpenRouter ? 'OpenRouter cloud vision & IE model ready' : 'GeoChat weights and runtime ready')
+              : 'Checking runtime availability…';
+
+    const isOpen = expanded === tool.name;
+    return (
+      <Panel
+        key={tool.name}
+        title={
+          <span className="flex flex-wrap items-center gap-2">
+            {tool.name}
+            <Badge tone={badgeTone}>{badgeLabel}</Badge>
+          </span>
+        }
+        subtitle={`${tool.task_type} · ${tool.model_name} @ ${tool.version}`}
+        actions={
+          <button
+            onClick={() => setExpanded(isOpen ? null : tool.name)}
+            className="glass-option flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11.5px] text-ink-dim hover:text-ink"
+            aria-expanded={isOpen}
+          >
+            Schemas {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+          </button>
+        }
+      >
+        <div className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
+          <Fact label="Task" value={tool.task_type} />
+          <Fact label="Model" value={tool.model_name} />
+          <Fact label="Version" value={tool.version} />
+          <Fact label="Modalities" value={tool.accepted_modalities.join(', ') || '—'} />
+          <Fact label="Input mode" value={tool.accepted_input_configurations.join(', ') || '—'} />
+          <Fact label="Runtime state" value={runtimeStateText} />
+        </div>
+
+        <div className={cn('mt-4 grid gap-3', isOpen ? 'grid-cols-1 md:grid-cols-2' : 'hidden')}>
+          <SchemaBlock title="Parameter schema" schema={tool.parameter_schema} />
+          <SchemaBlock title="Output schema" schema={tool.output_schema} />
+        </div>
+
+        {(!integrated || runtimeUnavailable || runtimeDegraded) && (
+          <p className="mt-3.5 rounded-xl border border-warning/25 bg-warning/5 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink-dim">
+            {runtimeUnavailable
+              ? isOpenRouter
+                ? 'Set OPENROUTER_API_KEY in the API environment to activate this cloud vision tool.'
+                : 'Optional GPU model (requires ~14 GB GeoChat-7B weights via GEOCHAT_MODEL_PATH or GEOCHAT_REMOTE_URL). Standard image analysis & Q&A automatically use OpenRouter Vision when configured.'
+              : runtimeDegraded
+                ? activeDetail ?? 'Configured model runtime or remote provider is currently unreachable.'
+                : 'This task slot is registered as a placeholder and safely returns NOT_IMPLEMENTED instead of synthetic output.'}
+          </p>
+        )}
+      </Panel>
+    );
+  };
 
   return (
     <div className="mx-auto max-w-5xl px-6 py-7">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="display-font flex items-center gap-2 text-[24px] font-semibold tracking-tight text-ink">
-            <Radar className="h-5 w-5 text-primary" /> Model registry
+            <Radar className="h-5 w-5 text-primary" /> Available AI models
           </h1>
           <p className="mt-1 text-[13px] text-ink-dim">
-            Registered analysis tools and their live runtime availability.
+            Ready-to-use analysis models available for all users on SAATRAAI.
           </p>
         </div>
-        <span className="glass-option inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-wider text-ink-dim">
-          <StatusDot
-            state={
-              geochatState === 'online'
-                ? 'online'
-                : geochatState === 'degraded'
-                  ? 'degraded'
-                  : 'not_configured'
-            }
-          />
-          geochat · {geochatState ? geochatState.replace('_', ' ') : 'checking'}
-        </span>
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="glass-option inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-wider text-ink-dim">
+            <StatusDot
+              state={
+                openrouterState === 'online'
+                  ? 'online'
+                  : openrouterState === 'degraded'
+                    ? 'degraded'
+                    : 'not_configured'
+              }
+            />
+            openrouter · {openrouterState ? openrouterState.replace('_', ' ') : 'checking'}
+          </span>
+          {geochatState === 'online' && (
+            <span className="glass-option inline-flex items-center gap-2 rounded-full px-3 py-1 font-mono text-[10.5px] uppercase tracking-wider text-ink-dim">
+              <StatusDot state="online" />
+              geochat · online
+            </span>
+          )}
+        </div>
       </div>
 
       <div className="mt-6">
         {toolsQuery.isPending ? (
-          <LoadingState label="Loading model registry…" rows={4} />
+          <LoadingState label="Loading available models…" rows={4} />
         ) : toolsQuery.isError ? (
           <ErrorState error={errorMessage(toolsQuery.error)} onRetry={() => toolsQuery.refetch()} />
         ) : (
           <div className="space-y-3.5">
-            {toolsQuery.data.map((tool) => {
-              const integrated = tool.model_name !== 'unintegrated';
-              const isGeoChat = tool.model_name.toLowerCase().includes('geochat');
-              const runtimeUnavailable = isGeoChat && geochatState === 'not_configured';
-              const runtimeDegraded = isGeoChat && geochatState === 'degraded';
-              const badgeTone =
-                !integrated || runtimeUnavailable
-                  ? 'danger'
-                  : runtimeDegraded
-                    ? 'warning'
-                    : 'success';
-              const badgeLabel = !integrated
-                ? 'NOT INTEGRATED'
-                : runtimeUnavailable
-                  ? 'NOT CONFIGURED'
-                  : runtimeDegraded
-                    ? 'RUNTIME MISSING'
-                    : !isGeoChat || geochatState === 'online'
-                      ? 'AVAILABLE'
-                      : 'CHECKING';
+            {activeTools.map(renderToolCard)}
 
-              const runtimeStateText = !integrated
-                ? 'Placeholder slot — returns NOT_IMPLEMENTED until a model adapter is wired'
-                : !isGeoChat
-                  ? 'Built-in deterministic raster preflight ready'
-                  : runtimeUnavailable
-                    ? geochatDetail ?? 'GEOCHAT_MODEL_PATH is not configured on the API host'
-                    : runtimeDegraded
-                      ? geochatDetail ?? 'Weights found, but GeoChat/PyTorch runtime is not installed'
-                      : geochatState === 'online'
-                        ? geochatDetail ?? 'GeoChat weights and runtime ready'
-                        : 'Checking runtime availability…';
-
-              const isOpen = expanded === tool.name;
-              return (
-                <Panel
-                  key={tool.name}
-                  title={
-                    <span className="flex flex-wrap items-center gap-2">
-                      {tool.name}
-                      <Badge tone={badgeTone}>{badgeLabel}</Badge>
-                    </span>
-                  }
-                  subtitle={`${tool.task_type} · ${tool.model_name} @ ${tool.version}`}
-                  actions={
-                    <button
-                      onClick={() => setExpanded(isOpen ? null : tool.name)}
-                      className="glass-option flex items-center gap-1 rounded-lg px-2.5 py-1 text-[11.5px] text-ink-dim hover:text-ink"
-                      aria-expanded={isOpen}
-                    >
-                      Schemas {isOpen ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
-                    </button>
-                  }
+            {optionalGpuTools.length > 0 && (
+              <div className="pt-2">
+                <button
+                  type="button"
+                  onClick={() => setShowOptionalGpu((v) => !v)}
+                  className="glass-option inline-flex items-center gap-1.5 rounded-xl px-3.5 py-2 text-[12px] text-ink-dim hover:text-ink"
                 >
-                  <div className="grid gap-x-6 gap-y-3 sm:grid-cols-3">
-                    <Fact label="Task" value={tool.task_type} />
-                    <Fact label="Model" value={tool.model_name} />
-                    <Fact label="Version" value={tool.version} />
-                    <Fact label="Modalities" value={tool.accepted_modalities.join(', ') || '—'} />
-                    <Fact label="Input mode" value={tool.accepted_input_configurations.join(', ') || '—'} />
-                    <Fact label="Runtime state" value={runtimeStateText} />
-                  </div>
-
-                  <div className={cn('mt-4 grid gap-3', isOpen ? 'grid-cols-1 md:grid-cols-2' : 'hidden')}>
-                    <SchemaBlock title="Parameter schema" schema={tool.parameter_schema} />
-                    <SchemaBlock title="Output schema" schema={tool.output_schema} />
-                  </div>
-
-                  {(!integrated || runtimeUnavailable || runtimeDegraded) && (
-                    <p className="mt-3.5 rounded-xl border border-warning/25 bg-warning/5 px-3.5 py-2.5 text-[12px] leading-relaxed text-ink-dim">
-                      {runtimeUnavailable
-                        ? 'To enable GeoChat VQA & grounding, place the MBZUAI/geochat-7B checkpoint on a GPU API host, install the upstream GeoChat runtime, and set GEOCHAT_MODEL_PATH.'
-                        : runtimeDegraded
-                          ? 'Model weights directory is present, but the upstream GeoChat/PyTorch runtime is not installed in this API environment.'
-                          : 'This task slot is registered in the API contract as a placeholder and safely returns INSUFFICIENT / NOT_IMPLEMENTED instead of synthetic output.'}
-                    </p>
-                  )}
-                </Panel>
-              );
-            })}
+                  {showOptionalGpu ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronRight className="h-3.5 w-3.5" />}
+                  Optional self-hosted GPU models ({optionalGpuTools.length} not configured)
+                </button>
+                {showOptionalGpu && <div className="mt-3 space-y-3.5">{optionalGpuTools.map(renderToolCard)}</div>}
+              </div>
+            )}
           </div>
         )}
       </div>

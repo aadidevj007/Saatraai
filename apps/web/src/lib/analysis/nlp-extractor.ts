@@ -107,12 +107,13 @@ export function extractTimeRange(query: string): ExtractedTimeRange | null {
     }
   }
 
-  // Pattern 3: Year to Year, e.g. "between 2022 and 2026", "from 2015 to 2025"
-  const yearRangePattern = /\b(?:between|from|during)?\s*(\b20\d{2}|19\d{2}\b)\s*(?:and|to|through|until|–|-)\s*(\b20\d{2}|19\d{2}\b)\b/i;
+  // Pattern 3: Year to Year, e.g. "between 2022 and 2026", "from 2018 to 20"
+  const yearRangePattern = /\b(?:between|from|during)?\s*(20\d{2}|19\d{2})\s*(?:and|to|through|until|–|-)\s*(20\d{2}|19\d{2}|\d{2})\b/i;
   const yearMatch = yearRangePattern.exec(text);
   if (yearMatch) {
     const y1 = parseInt(yearMatch[1], 10);
-    const y2 = parseInt(yearMatch[2], 10);
+    const raw2 = parseInt(yearMatch[2], 10);
+    const y2 = yearMatch[2].length === 2 ? Math.floor(y1 / 100) * 100 + raw2 : raw2;
     const startY = Math.min(y1, y2);
     const endY = Math.max(y1, y2);
     return {
@@ -190,18 +191,26 @@ export function extractTimeRange(query: string): ExtractedTimeRange | null {
 /**
  * Searches REGION_PRESETS for matches in the user's text.
  */
+const GENERIC_PRESET_TOKENS = new Set([
+  'district', 'region', 'valley', 'delta', 'metropolitan', 'coastal',
+  'urban', 'global', 'view', 'india', 'tamil', 'nadu', 'west', 'bengal',
+  'andhra', 'pradesh', 'maharashtra', 'vietnam', 'egypt',
+]);
+
 function findPresetMatch(query: string): RegionPreset | null {
   const lower = query.toLowerCase();
+  if (/\bkerala\b/.test(lower)) {
+    return REGION_PRESETS.find((p) => p.id === 'kochi') ?? null;
+  }
   for (const preset of REGION_PRESETS) {
-    // Check main id or name tokens
+    if (new RegExp(`\\b${preset.id.toLowerCase()}\\b`).test(lower)) {
+      return preset;
+    }
     const tokens = preset.name.toLowerCase().split(/[\s,·/]+/);
     for (const token of tokens) {
-      if (token.length >= 4 && lower.includes(token)) {
+      if (token.length >= 4 && !GENERIC_PRESET_TOKENS.has(token) && new RegExp(`\\b${token}\\b`).test(lower)) {
         return preset;
       }
-    }
-    if (lower.includes(preset.id.toLowerCase())) {
-      return preset;
     }
   }
   return null;
@@ -265,19 +274,8 @@ export async function extractRegion(query: string): Promise<ExtractedRegion | nu
       // Fallback if offline
     }
 
-    // Return inferred entity name
-    return {
-      name: candidate,
-      rawText: candidate,
-      source: 'preset',
-      polygon: [
-        [0, 0],
-        [1, 0],
-        [1, 1],
-        [0, 1],
-      ],
-      confidence: 0.65,
-    };
+    // Never fabricate a [0, 0]..[1, 1] ocean polygon when geocoding fails or is offline.
+    return null;
   }
 
   return null;

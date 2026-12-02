@@ -78,7 +78,7 @@ class ToolRegistryApiTests(unittest.TestCase):
         )
         self.assertEqual(response.status_code, 200, response.text)
         tools = response.json()["tools"]
-        self.assertEqual(len(tools), 6)
+        self.assertEqual(len(tools), 8)
         self.assertTrue(all("parameter_schema" in tool for tool in tools))
         temporal = next(tool for tool in tools if tool["task_type"] == "change_detection")
         self.assertEqual(temporal["name"], "bi-temporal-evidence-preflight")

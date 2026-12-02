@@ -32,6 +32,9 @@ declare global {
   }
 }
 
+let gsiInitializedClientId: string | null = null;
+let activeCredentialHandler: ((credential: string) => Promise<void> | void) | null = null;
+
 function decodeJwtPayload(token: string): Record<string, unknown> | null {
   try {
     const payload = token.split('.')[1];
@@ -66,7 +69,6 @@ export function GoogleSignIn({
   const [pending, setPending] = useState(false);
   const [scriptReady, setScriptReady] = useState(false);
   const [scriptFailed, setScriptFailed] = useState(false);
-  const initializedRef = useRef(false);
   const isDev = process.env.NODE_ENV !== 'production';
 
   const handleCredential = useCallback(
@@ -126,18 +128,25 @@ export function GoogleSignIn({
     };
   }, [googleConfigured, toast]);
 
-  /* Initialize + render the official button. */
   useEffect(() => {
-    if (!googleConfigured || !scriptReady || !buttonRef.current || initializedRef.current) return;
+    activeCredentialHandler = handleCredential;
+  }, [handleCredential]);
+
+  /* Initialize GIS once per session and render the official button. */
+  useEffect(() => {
+    if (!googleConfigured || !scriptReady || !buttonRef.current) return;
     const clientId = process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID;
     if (!clientId || !window.google?.accounts?.id) return;
 
-    initializedRef.current = true;
-    window.google.accounts.id.initialize({
-      client_id: clientId,
-      cancel_on_tap_outside: false,
-      callback: (response) => void handleCredential(response.credential),
-    });
+    if (gsiInitializedClientId !== clientId) {
+      gsiInitializedClientId = clientId;
+      window.google.accounts.id.initialize({
+        client_id: clientId,
+        cancel_on_tap_outside: false,
+        callback: (response) => void activeCredentialHandler?.(response.credential),
+      });
+    }
+    buttonRef.current.innerHTML = '';
     window.google.accounts.id.renderButton(buttonRef.current, {
       type: 'standard',
       theme: 'outline',
@@ -148,7 +157,7 @@ export function GoogleSignIn({
       shape: 'rectangular',
       logo_alignment: 'left',
     });
-  }, [scriptReady, googleConfigured, handleCredential]);
+  }, [scriptReady, googleConfigured]);
 
   const handleQuickSignIn = useCallback(() => {
     void handleCredential('dev-google-token:researcher@saatraai.local:Dr.%20Elena%20Rostova%20(Lead%20EO%20Scientist)');

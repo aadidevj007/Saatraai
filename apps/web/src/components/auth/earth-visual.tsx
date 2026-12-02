@@ -1,15 +1,8 @@
 'use client';
 
-/** Textured Earth reference globe with non-live telemetry overlay. */
-
-import dynamic from 'next/dynamic';
+/** Orbital Earth reference visual with non-live telemetry overlay. */
 
 import { cn } from '@/lib/utils';
-
-const EarthGlobe = dynamic(
-  () => import('@/components/three/earth-globe').then((m) => m.EarthGlobe),
-  { ssr: false },
-);
 
 export function EarthVisual({ className }: { className?: string }) {
   return (
@@ -17,9 +10,29 @@ export function EarthVisual({ className }: { className?: string }) {
       {/* soft field behind the globe */}
       <div className="absolute inset-[8%] rounded-full bg-[radial-gradient(circle_at_35%_30%,rgba(11,12,16,0.06),rgba(11,12,16,0.02)_50%,transparent_72%)]" />
 
-      <EarthGlobe
-        className="absolute inset-0"
-      />
+      <div
+        className="absolute inset-[14%] overflow-hidden rounded-full"
+        style={{
+          WebkitMaskImage: 'linear-gradient(to left, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 0.65) 68%, rgba(0, 0, 0, 0) 100%)',
+          maskImage: 'linear-gradient(to left, rgba(0, 0, 0, 1) 38%, rgba(0, 0, 0, 0.65) 68%, rgba(0, 0, 0, 0) 100%)',
+        }}
+      >
+        <video
+          src="/saatraai-earth-loop.mp4"
+          autoPlay
+          loop
+          muted
+          playsInline
+          preload="auto"
+          className="h-full w-full scale-[1.06] object-cover"
+        />
+        <div
+          className="pointer-events-none absolute inset-0 rounded-full"
+          style={{
+            background: 'linear-gradient(to left, transparent 35%, rgba(245, 245, 247, 0.55) 72%, rgba(245, 245, 247, 0.96) 100%)',
+          }}
+        />
+      </div>
 
       {/* These labels describe the illustration; no live collection or sensor metadata is shown. */}
       <div className="absolute left-0 top-[6%] space-y-1">

@@ -77,7 +77,7 @@ export default function ProjectsPage() {
             action={{ label: 'New project', onClick: () => setCreateOpen(true) }}
           />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4">
             {projects.map((project) => (
               <article key={project.id} className="card p-4">
                 <div className="flex items-start justify-between gap-2">
