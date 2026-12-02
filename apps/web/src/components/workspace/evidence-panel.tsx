@@ -60,7 +60,7 @@ const DEMO_NEWS_ITEMS = [
   },
   {
     id: 'news-2',
-    headline: 'IMD confirms 42% excess rainfall over Kerala in August 2018',
+    headline: 'IMD reports 42% excess rainfall over Kerala in August 2018',
     date: '2018-09-01',
     source: 'IMD Press Release (reference only)',
     tone: 'supporting' as const,

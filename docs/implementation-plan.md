@@ -1,6 +1,14 @@
 # SAATRAAI repository baseline and implementation plan
 
-Audit date: 2026-10-23. Scope: source/configuration inspection only; no application code, schema, migration, production settings, or user data was changed. The existing uncommitted change to `apps/web/.env.example` was left untouched.
+Historical baseline audit date: 2026-10-23. The findings below record that review and are not a current deployment health report.
+
+## Review addendum (2026-12-02)
+
+- The public showcase and workspace UI now exist in the checked-in web source; see `docs/architecture/system.md` for the current code architecture.
+- Web-only on-demand proxies exist for Sentinel-2 STAC metadata, Open-Meteo historical weather, and GDELT news. They do not imply API-side ingestion, provider uptime, or quantitative satellite analysis.
+- The API status endpoint previously reported several unconfigured analysis providers as online. It now reports those API-side integrations as `not_configured` and distinguishes web-only proxies in the service detail.
+- Admin session verification previously used a public fallback HMAC secret. Verification now fails closed when `ADMIN_SECRET` is unset, checks token age in both directions, and compares signatures in constant time.
+- The deployment and live website remain unverified from this review environment. Do not infer production configuration from repository settings or screenshots.
 
 ## Architecture and current behavior
 

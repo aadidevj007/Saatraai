@@ -2,6 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const maxDuration = 15;
 
+function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 /**
  * Proxy to GDELT 2.0 Doc API for real, dated geospatial news articles.
  */
@@ -10,8 +16,11 @@ export async function GET(req: NextRequest) {
   const start = req.nextUrl.searchParams.get('start') ?? '';
   const end = req.nextUrl.searchParams.get('end') ?? '';
 
-  if (!q) {
-    return NextResponse.json({ error: 'Query q is required.' }, { status: 400 });
+  if (!q || q.length > 500) {
+    return NextResponse.json({ error: 'Query q is required and must be at most 500 characters.' }, { status: 400 });
+  }
+  if ((start && !isIsoDate(start)) || (end && !isIsoDate(end)) || (start && end && start > end)) {
+    return NextResponse.json({ error: 'start and end must be valid dates in YYYY-MM-DD order.' }, { status: 400 });
   }
 
   const url = new URL('https://api.gdeltproject.org/api/v2/doc/doc');

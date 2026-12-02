@@ -2,12 +2,19 @@ import { NextRequest, NextResponse } from 'next/server';
 
 export const maxDuration = 20;
 
+function isIsoDate(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(parsed.valueOf()) && parsed.toISOString().slice(0, 10) === value;
+}
+
 /**
  * Proxy to AWS Earth Search STAC API (public Sentinel-2 L2A catalog).
  * Returns real satellite scene metadata, cloud cover, footprints, and preview thumbnails.
  */
 export async function POST(req: NextRequest) {
-  const body = (await req.json().catch(() => ({}))) as {
+  const rawBody: unknown = await req.json().catch(() => null);
+  const body = (rawBody && typeof rawBody === 'object' ? rawBody : {}) as {
     bbox?: [number, number, number, number];
     start?: string;
     end?: string;
@@ -18,12 +25,32 @@ export async function POST(req: NextRequest) {
   const bbox = body.bbox;
   const start = body.start;
   const end = body.end;
-  if (!Array.isArray(bbox) || bbox.length !== 4 || !start || !end) {
-    return NextResponse.json({ error: 'bbox [w,s,e,n], start, and end are required.' }, { status: 400 });
+  if (
+    !Array.isArray(bbox) ||
+    bbox.length !== 4 ||
+    !bbox.every((coordinate) => typeof coordinate === 'number' && Number.isFinite(coordinate)) ||
+    !start ||
+    !end
+  ) {
+    return NextResponse.json({ error: 'A numeric bbox [west,south,east,north], start, and end are required.' }, { status: 400 });
+  }
+
+  const [west, south, east, north] = bbox;
+  if (west < -180 || east > 180 || south < -90 || north > 90 || west >= east || south >= north) {
+    return NextResponse.json({ error: 'bbox coordinates must be ordered and within longitude/latitude bounds.' }, { status: 400 });
+  }
+  if (!isIsoDate(start) || !isIsoDate(end) || start > end) {
+    return NextResponse.json({ error: 'start and end must be valid dates in YYYY-MM-DD order.' }, { status: 400 });
   }
 
   const maxCloud = typeof body.maxCloud === 'number' ? body.maxCloud : 45;
   const limit = Math.min(16, typeof body.limit === 'number' ? body.limit : 10);
+  if (!Number.isFinite(maxCloud) || maxCloud < 0 || maxCloud > 100) {
+    return NextResponse.json({ error: 'maxCloud must be between 0 and 100.' }, { status: 400 });
+  }
+  if (!Number.isInteger(limit) || limit < 1) {
+    return NextResponse.json({ error: 'limit must be an integer between 1 and 16.' }, { status: 400 });
+  }
 
   try {
     const res = await fetch('https://earth-search.aws.element84.com/v1/search', {

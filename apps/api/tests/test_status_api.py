@@ -56,6 +56,24 @@ class StatusApiTests(unittest.TestCase):
         self.assertNotIn(redis_address, body)
         self.assertNotIn(settings.local_storage_path, body)
 
+    def test_unconfigured_analysis_providers_are_not_reported_online(self) -> None:
+        response = self.client.get("/api/v1/status", headers=self.authenticated_headers())
+        self.assertEqual(response.status_code, 200, response.text)
+
+        services = {service["id"]: service for service in response.json()["services"]}
+        for service_id in (
+            "satellite_optical",
+            "satellite_sar",
+            "rainfall",
+            "dem",
+            "landcover",
+            "vegetation",
+            "infrastructure",
+            "graph_db",
+        ):
+            with self.subTest(service_id=service_id):
+                self.assertEqual(services[service_id]["state"], "not_configured")
+
     def test_geochat_status_verifies_model_path_existence_and_runtime(self) -> None:
         headers = self.authenticated_headers()
         base = get_settings()

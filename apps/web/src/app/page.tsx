@@ -18,7 +18,7 @@ const QUICK_LINKS = [
     href: '/platform',
     icon: ShieldCheck,
     title: 'Platform',
-    description: 'See how questions turn into verified evidence.',
+    description: 'Explore how investigations organize data sources and evidence context.',
   },
   {
     href: '/capabilities',

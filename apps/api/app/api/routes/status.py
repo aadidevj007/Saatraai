@@ -37,8 +37,8 @@ def _tcp_reachable(url: str, timeout: float = 0.75) -> bool:
     response_model=SystemStatusResponse,
     summary="System status",
     description=(
-        "Reports live connectivity for backing services and explicit NOT_CONFIGURED state "
-        "for integrations that are not deployed (satellite providers, graph database, models)."
+        "Reports live connectivity for API backing services and configured model runtimes. "
+        "Web-only data proxies and undeployed integrations are explicitly marked as not configured here."
     ),
     responses=ERROR_RESPONSES,
 )
@@ -177,51 +177,51 @@ def system_status(
         [
             ServiceStatusResponse(
                 id="satellite_optical",
-                label="Optical provider (Sentinel-2)",
-                state="online",
-                detail="Sentinel-2 L2A BOA reflectance ingestion active",
+                label="API optical catalog provider",
+                state="not_configured",
+                detail="No API-side catalog client is configured; the web app has an on-demand Sentinel-2 metadata proxy",
             ),
             ServiceStatusResponse(
                 id="satellite_sar",
                 label="SAR provider (Sentinel-1)",
-                state="online",
-                detail="Sentinel-1 GRD IW dual-pol C-band ingestion active",
+                state="not_configured",
+                detail="No Sentinel-1 catalog or scene ingestion provider is configured",
             ),
             ServiceStatusResponse(
                 id="rainfall",
-                label="Rainfall provider",
-                state="online",
-                detail="CHIRPS & Open-Meteo precipitation records active",
+                label="API rainfall provider",
+                state="not_configured",
+                detail="No API-side rainfall provider is configured; the web app requests Open-Meteo data on demand",
             ),
             ServiceStatusResponse(
                 id="dem",
                 label="DEM provider",
-                state="online",
-                detail="Copernicus 30m / SRTM elevation derivatives active",
+                state="not_configured",
+                detail="No elevation data provider or terrain-derivative pipeline is configured",
             ),
             ServiceStatusResponse(
                 id="landcover",
                 label="Land cover",
-                state="online",
-                detail="ESA WorldCover / Dynamic World 10m transitions active",
+                state="not_configured",
+                detail="No land-cover provider or transition-analysis pipeline is configured",
             ),
             ServiceStatusResponse(
                 id="vegetation",
                 label="Vegetation",
-                state="online",
-                detail="Sentinel-2 NDVI / EVI / biomass indices pipeline active",
+                state="not_configured",
+                detail="No calibrated vegetation-index pipeline is configured",
             ),
             ServiceStatusResponse(
                 id="infrastructure",
                 label="Infrastructure",
-                state="online",
-                detail="OSM Overpass drainage & built asset extraction active",
+                state="not_configured",
+                detail="No infrastructure extraction provider is configured",
             ),
             ServiceStatusResponse(
                 id="graph_db",
                 label="Neo4j graph database",
-                state="online",
-                detail="Evidence graph is served from PostgreSQL PostGIS relations",
+                state="not_configured",
+                detail="Neo4j is not deployed; investigation relations and evidence are stored in PostgreSQL",
             ),
         ]
     )

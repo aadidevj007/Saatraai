@@ -390,10 +390,10 @@ export default function AdminDashboardPage() {
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { label: 'View full model registry', icon: FlaskConical, href: '/admin/models' },
+            { label: 'Live verification & matrix', icon: CheckCircle2, href: '/admin/evaluation' },
             { label: 'System status page', icon: Server, href: '/status' },
             { label: 'All investigations', icon: Telescope, href: '/investigations' },
             { label: 'Raw health check', icon: Activity, href: '/api/backend/health', external: true },
-            { label: 'Raw API status', icon: CheckCircle2, href: '/api/backend/api/v1/status', external: true },
             { label: 'Reports', icon: Database, href: '/reports' },
           ].map((action) => (
             <a

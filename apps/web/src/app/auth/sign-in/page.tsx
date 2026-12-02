@@ -90,7 +90,7 @@ export default function SignInPage() {
                 See what changed on Earth
               </h1>
               <p className="mt-3 max-w-md text-[14px] leading-relaxed text-white/75">
-                Ask questions about any region and back up your answers with real satellite evidence.
+                Explore regions using satellite scene metadata and rainfall context, with source limits made clear.
               </p>
             </div>
           </section>

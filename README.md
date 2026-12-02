@@ -19,7 +19,12 @@
   <a href="#-project-overview">Overview</a> •
   <a href="#-team-details">Team</a> •
   <a href="#-system-architecture">Architecture</a> •
-  <a href="#-investigation-flow-diagram">Flow Diagram</a> •
+  <a href="#-investigation-flow-diagram">Flow DiagrHub repository URL.
+  Complete source code.
+  Database scripts and configuration files.
+  Dataset details and documentation.
+  Publication Acceptance Proof, Registration Proof, Certificates(if any)
+  am</a> •
   <a href="#-folder-architecture">Folder Map</a> •
   <a href="#-live-visual-tour">Screenshots</a> •
   <a href="#-cloud-deployment">Deployment</a> •
@@ -36,16 +41,13 @@
 
 ### Core Capabilities
 
-- **Zero-Hallucination Integrity**: Ground truth observations are strictly distinguished from hypotheses and inferences. Missing imagery, unconfigured models (`NOT_IMPLEMENTED`), or simulated demo records are explicitly labeled rather than masked with synthetic confidence scores.
+- **Evidence Status & Provenance**: Observations, hypotheses, model output, unavailable integrations, and simulated examples have distinct states. The platform does not claim a scientific result when required inputs or models are unavailable.
 - **Liquid Glass Space UI**: Public showcase and sign-in pages (`/`, `/platform`, `/capabilities`, `/use-cases`, `/technology`, `/auth/sign-in`) feature a frosted liquid-glass interface over an orbital Earth & stars video backdrop with a right-to-left gradient fade.
-- **Live Open Earth-Data Integrations**:
-  - **Open-Meteo ERA5 Climate Archive**: Real daily precipitation and temperature time-series plotted inside every investigation, plus a **Region Watchlist & Live Anomaly Monitor** on the dashboard.
-  - **AWS Earth Search STAC (`sentinel-2-l2a`)**: Live cloud-filtered Sentinel-2 scene discovery with an interactive **Before/After Swipe Curtain** and **Visual RGB Spectral Proxy** inspector.
-  - **GDELT 2.0 Global News**: Live dated geospatial news articles matched to the investigation's region and time window.
-- **Claim vs. Reality Auditor & Gap Finder**: Cross-checks pasted news/social claims against real Open-Meteo ERA5 rainfall totals and date windows, and identifies exactly what missing evidence is needed to resolve inconclusive hypotheses (`What would resolve this?`).
+- **On-Demand Earth Data**: Server routes query Open-Meteo ERA5 historical weather, AWS Earth Search Sentinel-2 L2A scene metadata, and GDELT dated news. Provider results depend on upstream availability. Scene search returns catalog metadata and previews; it is not a complete image-download or quantitative change-detection pipeline.
+- **Claim Review & Evidence Gaps**: The workspace compares claims with available dated sources and displays what evidence is still missing. News and weather context alone do not establish causation.
 - **Vertical Investigation Workspace**: Stacked Pipeline & Controls → MapLibre GL Map (toggleable **3D Terrain**, **Spatial Heatmap**, ROI & scene footprints) → **Temporal Aura Timeline** → **Live Earth Data & Fact-Check** → Takeaways, Findings, Reliability & Summary, with one-click **Share Brief** and PDF/JSON/CSV/GeoJSON exports.
-- **Real & Flagged Example Investigations**: Dashboard presets demonstrating both verifiable evidence chains and flagged/contradicted claims alongside an interactive **Evidence Graph** (`/graph`).
-- **Owner-Only Admin Console (`/admin`)**: Protected by Web Crypto HMAC-signed session cookies (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SECRET`) for monitoring backend latency, PostgreSQL/PostGIS/Storage health, OpenRouter/GeoChat availability, and the live model registry (`/admin/models`).
+- **Example Investigations**: Presets demonstrate the review interface and are labeled as examples; they are not a substitute for a user investigation. The evidence graph (`/graph`) reads relational records from PostgreSQL; Neo4j is not deployed.
+- **Owner-Only Admin Console (`/admin`)**: Protected by HMAC-signed session cookies (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SECRET`) for viewing backend status, configured model availability, and the model registry (`/admin/models`). A unique server-only signing secret is required.
 
 ---
 
@@ -153,7 +155,7 @@ SAATRAAI/
 │   └── web/                              # Next.js 16 Web Application (31 routes, TypeScript)
 │       ├── public/                       # Orbital Earth loop video, favicon, textures
 │       ├── src/
-│       │   ├── middleware.ts             # Web Crypto HMAC guard for /admin/*
+│       │   ├── proxy.ts                  # HMAC session guard for /admin/*
 │       │   ├── app/
 │       │   │   ├── (app)/                # Protected workspace (dashboard, investigations, projects, datasets, graph, reports, settings, status)
 │       │   │   ├── admin/                # Owner-only admin console (/admin, /admin/login, /admin/models)
@@ -182,7 +184,7 @@ SAATRAAI/
 
 ## 📸 Live Visual Tour
 
-Fresh screenshots captured directly from the live production deployment at [saatraai.vercel.app](https://saatraai.vercel.app/):
+UI screenshots maintained with the repository. They may not represent the current production deployment:
 
 ### Public Experience
 | Space Landing Page | Google Sign-In |

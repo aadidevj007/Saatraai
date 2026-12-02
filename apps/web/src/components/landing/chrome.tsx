@@ -214,7 +214,7 @@ export function LandingFooter() {
             <BrandLockup showTagline symbolClassName="h-10 w-10" wordmarkClassName="text-[14px]" />
           </div>
           <p className="mt-3 max-w-sm text-[12.5px] leading-relaxed text-ink-dim">
-            Understand how our planet is changing — with real satellite data, clear checks, and honest results.
+            Explore Earth observation data with clear checks, source context, and visible limits.
           </p>
           <div className="mt-4 flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.16em] text-ink-faint">
             <Activity className="h-3 w-3 text-success/70" />

@@ -72,7 +72,7 @@ export function LandingHero({
             transition={{ type: 'spring', stiffness: 260, damping: 24, delay: 0.12 }}
             className="mt-5 max-w-md text-[15.5px] leading-[1.7] text-white/75"
           >
-            Ask a question about any region on Earth and trace it with real satellite evidence.
+            Explore a region with satellite scene metadata, rainfall context, and clear notes about what the data can support.
           </motion.p>
 
           <motion.div

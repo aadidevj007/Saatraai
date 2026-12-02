@@ -36,7 +36,7 @@ import type { RegionSelection } from '@/lib/investigation-config';
 
 interface ClimatePoint {
   date: string;
-  precipitation_mm: number;
+  precipitation_mm: number | null;
   temp_max_c: number | null;
   temp_min_c: number | null;
 }
@@ -123,15 +123,15 @@ export function EarthIntelligencePanel({
 
   const climateSummary = useMemo(() => {
     if (climate.length === 0) return null;
-    let totalMm = 0;
-    let peak = climate[0];
-    let wetDays = 0;
-    for (const pt of climate) {
-      totalMm += pt.precipitation_mm;
-      if (pt.precipitation_mm > peak.precipitation_mm) peak = pt;
-      if (pt.precipitation_mm >= 10) wetDays += 1;
-    }
-    return { totalMm: Math.round(totalMm), peak, wetDays };
+    const sampled = climate.filter(
+      (point): point is ClimatePoint & { precipitation_mm: number } =>
+        typeof point.precipitation_mm === 'number' && Number.isFinite(point.precipitation_mm),
+    );
+    if (sampled.length === 0) return null;
+    const totalMm = sampled.reduce((total, point) => total + point.precipitation_mm, 0);
+    const peak = sampled.reduce((max, point) => point.precipitation_mm > max.precipitation_mm ? point : max);
+    const wetDays = sampled.filter((point) => point.precipitation_mm >= 10).length;
+    return { totalMm: Math.round(totalMm), peak, wetDays, sampledDays: sampled.length };
   }, [climate]);
 
   // ── 2. STAC Sentinel-2 state ──
@@ -244,29 +244,20 @@ export function EarthIntelligencePanel({
       findings.push({ check: 'Missing dates', status: 'info', detail: 'No explicit year found in the pasted claim — temporal grounding is unverified.' });
     }
 
-    // 3. Cross-check precipitation claims against real Open-Meteo ERA5 data
-    if (climateSummary) {
-      const claimsDry = /\b((no|zero)\s+rain(fall)?|completely dry|drought)\b/i.test(text);
-      const claimsFlood = /\b(flood(ing|ed|s)?|heavy rain(fall)?|deluge|monsoon|inundation|excess rain(fall)?)\b/i.test(text);
-      if (claimsDry && climateSummary.totalMm > 40) {
-        findings.push({
-          check: 'Contradicts Open-Meteo ERA5 rainfall',
-          status: 'flag',
-          detail: `Claim asserts dry conditions, but Open-Meteo ERA5 recorded ${climateSummary.totalMm} mm total precipitation (peak ${climateSummary.peak.precipitation_mm} mm on ${climateSummary.peak.date}).`,
-        });
-      } else if (claimsFlood && climateSummary.totalMm >= 50) {
-        findings.push({
-          check: 'Consistent with Open-Meteo ERA5 rainfall',
-          status: 'pass',
-          detail: `Open-Meteo ERA5 confirms ${climateSummary.totalMm} mm cumulative precipitation with ${climateSummary.wetDays} heavy-rain days (≥10 mm), peaking at ${climateSummary.peak.precipitation_mm} mm on ${climateSummary.peak.date}.`,
-        });
-      } else if (claimsFlood && climateSummary.totalMm < 20) {
-        findings.push({
-          check: 'Weak local rainfall signal',
-          status: 'flag',
-          detail: `Claim describes heavy rainfall/flooding, but local ERA5 precipitation was only ${climateSummary.totalMm} mm in this window (upstream river discharge or misdated claim possible).`,
-        });
-      }
+    // Rainfall reanalysis supplies context; it cannot verify a local flood or establish a cause.
+    const mentionsRainfall = /\b(rain(fall)?|dry|drought|flood(ing|ed|s)?|deluge|monsoon|inundation)\b/i.test(text);
+    if (mentionsRainfall) {
+      findings.push(climateSummary
+        ? {
+            check: 'ERA5 rainfall context',
+            status: 'info',
+            detail: `Open-Meteo ERA5 reports ${climateSummary.totalMm} mm across ${climateSummary.sampledDays} sampled day(s); the peak was ${climateSummary.peak.precipitation_mm} mm on ${climateSummary.peak.date}. This gridded reanalysis is context only and cannot verify local flooding or establish causation.`,
+          }
+        : {
+            check: 'ERA5 rainfall context unavailable',
+            status: 'info',
+            detail: 'No usable precipitation values are available for this window, so no rainfall comparison was made.',
+          });
     }
 
     setAuditResult(findings);
@@ -279,7 +270,7 @@ export function EarthIntelligencePanel({
         <div className="flex items-center gap-2">
           <Sparkles className="h-3.5 w-3.5 text-primary" />
           <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.14em] text-ink">
-            Live Earth Data &amp; Fact-Check
+            Live Earth Data &amp; Claim Context
           </span>
         </div>
         <div className="flex flex-wrap gap-1.5">
@@ -325,7 +316,7 @@ export function EarthIntelligencePanel({
                   <div className="flex flex-wrap items-center gap-3 text-[12px]">
                     <Badge tone="primary">Open-Meteo ERA5</Badge>
                     <span className="text-ink-dim">
-                      Total rainfall: <strong className="text-ink">{climateSummary.totalMm} mm</strong>
+                      Total rainfall ({climateSummary.sampledDays} sampled days): <strong className="text-ink">{climateSummary.totalMm} mm</strong>
                     </span>
                     <span className="text-ink-dim">
                       Peak day: <strong className="text-ink">{climateSummary.peak.precipitation_mm} mm</strong> ({climateSummary.peak.date})
@@ -353,6 +344,9 @@ export function EarthIntelligencePanel({
                     </BarChart>
                   </ResponsiveContainer>
                 </div>
+                <p className="text-[10.5px] leading-relaxed text-ink-faint">
+                  ERA5 is gridded weather reanalysis, not a local rain gauge. Rainfall context alone cannot confirm flooding or explain its cause.
+                </p>
               </div>
             )}
           </div>

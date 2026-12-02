@@ -109,7 +109,7 @@ export default function StatusPage() {
             statusQuery.isPending ? (
               <span className="font-mono text-[10px] uppercase text-ink-faint">probing…</span>
             ) : statusQuery.data ? (
-              <Badge tone="primary">LIVE PROBE</Badge>
+              <Badge tone="primary">SERVER STATUS</Badge>
             ) : (
               <Badge tone="neutral">STATUS UNAVAILABLE</Badge>
             )
@@ -161,7 +161,7 @@ export default function StatusPage() {
       </div>
 
       <p className="mt-4 text-[11.5px] leading-relaxed text-ink-faint">
-        States come from live server checks. Unconnected services are marked NOT CONFIGURED.
+        Online means the server check passed; it does not certify imagery quality or analysis accuracy. Web data providers are queried on demand, and integrations without an API-side check remain NOT CONFIGURED.
       </p>
     </div>
   );

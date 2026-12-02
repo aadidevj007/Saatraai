@@ -8,8 +8,9 @@ test('landing actions use link semantics and sign-in navigation works', async ({
   await page.goto('/');
 
   await expect(page.locator('a button')).toHaveCount(0);
-  await expect(page.getByRole('link', { name: 'Sign in' })).toHaveAttribute('href', '/sign-in');
-  await page.getByRole('link', { name: 'Sign in' }).click();
+  const signInLink = page.getByRole('link', { name: 'Sign in', exact: true }).first();
+  await expect(signInLink).toHaveAttribute('href', '/sign-in');
+  await signInLink.click();
   await expect(page).toHaveURL(/\/auth\/sign-in$/);
   await expect(page.getByRole('heading', { name: 'Sign in to SAATRAAI' })).toBeVisible();
 });
@@ -23,7 +24,7 @@ test('mobile section navigation opens and closes with Escape', async ({ page }) 
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');
   await trigger.click();
   await expect(navigation).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Capabilities', exact: true })).toBeVisible();
+  await expect(navigation.getByRole('link', { name: 'Capabilities', exact: true })).toBeVisible();
 
   await page.keyboard.press('Escape');
   await expect(trigger).toHaveAttribute('aria-expanded', 'false');

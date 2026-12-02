@@ -302,7 +302,7 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      {/* Region Watchlist & Live Anomaly Monitor */}
+      {/* Region Watchlist & Recent Rainfall Context */}
       <RegionWatchlist />
     </div>
   );
