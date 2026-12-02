@@ -155,8 +155,14 @@ export function BaseMap({
 
     init();
 
+    const ro = new ResizeObserver(() => {
+      mapRef.current?.resize();
+    });
+    if (containerRef.current) ro.observe(containerRef.current);
+
     return () => {
       disposed = true;
+      ro.disconnect();
       setReady(false);
       mapRef.current?.remove();
       mapRef.current = null;
@@ -183,7 +189,7 @@ export function BaseMap({
   }, [basemap]);
 
   return (
-    <div className={cn('relative h-full w-full overflow-hidden bg-void', className)} ref={containerRef}>
+    <div className={cn('relative h-full min-h-[380px] w-full overflow-hidden bg-void', className)} ref={containerRef}>
       {!ready && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-void">
           <div className="flex flex-col items-center gap-3">

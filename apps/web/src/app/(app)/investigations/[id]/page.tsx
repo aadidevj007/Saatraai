@@ -160,7 +160,7 @@ export default function InvestigationWorkspacePage() {
   }
 
   return (
-    <div className="relative flex h-full min-h-0 flex-col" data-scope-version={scopeVersion}>
+    <div className="relative flex min-h-full flex-col" data-scope-version={scopeVersion}>
       {/* header */}
       <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-line bg-surface px-4 py-2.5">
         <div className="flex min-w-0 items-center gap-3">
@@ -244,7 +244,7 @@ export default function InvestigationWorkspacePage() {
         </div>
 
         {/* ROW 2: Map (main view) */}
-        <section id="workspace-map" className="relative min-h-[420px] flex-1">
+        <section id="workspace-map" className="relative h-[520px] shrink-0">
           <MapPanel
             region={config?.region ?? null}
             extractedLocations={config?.extractedLocations ?? investigation.configuration?.extracted_locations ?? undefined}
