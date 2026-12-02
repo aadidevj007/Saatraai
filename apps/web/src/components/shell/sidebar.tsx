@@ -77,9 +77,9 @@ export function Sidebar({
       aria-label="Primary navigation"
     >
       {/* brand */}
-      <div className="flex h-14 items-center justify-between border-b border-line px-4">
-        <Link href="/dashboard" className="flex items-center overflow-hidden" aria-label="SAATRAAI overview">
-          {compact ? <BrandSymbol className="h-8 w-8" /> : <BrandLockup symbolClassName="h-8 w-8" wordmarkClassName="text-[10.5px]" />}
+      <div className="flex h-14 items-center justify-between gap-2 border-b border-line px-3">
+        <Link href="/dashboard" className="flex min-w-0 items-center overflow-hidden" aria-label="SAATRAAI overview">
+          {compact ? <BrandSymbol className="h-7 w-7" /> : <BrandLockup symbolClassName="h-7 w-7 shrink-0" wordmarkClassName="text-[9.5px]" />}
         </Link>
         <button
           onClick={onToggle}

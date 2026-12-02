@@ -116,6 +116,32 @@ export default function EvidenceGraphPage() {
 
   const nodeById = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph]);
 
+  /* auto-fit viewBox to populated nodes whenever graph changes */
+  useEffect(() => {
+    if (graph.nodes.length === 0) return;
+    let minX = Infinity;
+    let minY = Infinity;
+    let maxX = -Infinity;
+    let maxY = -Infinity;
+    for (const n of graph.nodes) {
+      const p = layout.positions.get(n.id);
+      if (!p) continue;
+      minX = Math.min(minX, p.x);
+      minY = Math.min(minY, p.y);
+      maxX = Math.max(maxX, p.x + NODE_W);
+      maxY = Math.max(maxY, p.y + NODE_H);
+    }
+    if (!Number.isFinite(minX)) return;
+    const padX = 60;
+    const padY = 50;
+    const w = Math.max(700, maxX - minX + padX * 2);
+    const h = Math.max(420, maxY - minY + padY * 2);
+    const t = window.setTimeout(() => {
+      setViewBox({ x: minX - padX, y: minY - padY, w, h });
+    }, 0);
+    return () => window.clearTimeout(t);
+  }, [graph.nodes, layout.positions]);
+
   /* pan + zoom */
   const dragRef = useRef<{ x: number; y: number; vx: number; vy: number } | null>(null);
 
@@ -141,7 +167,7 @@ export default function EvidenceGraphPage() {
               setActiveNode(null);
             }}
             aria-label="Select investigation"
-            className="w-72"
+            className="w-72 py-1.5 leading-normal"
           >
             <option value="">Select investigation…</option>
             {investigations.map((inv) => (

@@ -237,7 +237,7 @@ export default function InvestigationWorkspacePage() {
               <span className="font-mono text-[10px] uppercase tracking-wider">Pipeline &amp; Controls</span>
               <span className="ml-auto font-mono text-[10px] text-ink-faint group-open:rotate-180 transition-transform">▾</span>
             </summary>
-            <div className="max-h-72 overflow-y-auto border-t border-line">
+            <div className="max-h-[420px] overflow-y-auto border-t border-line pb-2">
               <ControlPanel investigationId={id} model={model} config={config} onRunStarted={refetchAll} />
             </div>
           </details>
