@@ -8,7 +8,6 @@
 **Investigate Earth with Auditable Evidence, Live Open Satellite/Climate Feeds, and Zero Hallucination.**
 
 [![Live App](https://img.shields.io/badge/Live_App-saatraai.vercel.app-0b0c10?style=for-the-badge&logo=vercel)](https://saatraai.vercel.app/)
-[![SIH26167](https://img.shields.io/badge/SIH-2026--26167-blue?style=for-the-badge&logo=satellite)](docs/evaluation/sih26167-compliance.md)
 [![Next.js](https://img.shields.io/badge/Next.js-16.3-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostGIS-16--3.4-336791?style=for-the-badge&logo=postgresql)](https://postgis.net/)
