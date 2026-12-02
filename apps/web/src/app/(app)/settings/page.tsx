@@ -20,24 +20,46 @@ export default function SettingsPage() {
   usePageTitle('Settings');
   const router = useRouter();
   const { toast } = useToast();
-  const { user, google, preferences, completeProfile, signOut } = useAuth();
+  const { user, google, preferences, completeProfile, updateDisplayName, signOut } = useAuth();
 
+  const [displayNameInput, setDisplayNameInput] = useState(user?.display_name ?? google?.name ?? '');
+  const [savingName, setSavingName] = useState(false);
   const [interest, setInterest] = useState(preferences?.research_interest ?? '');
   const [organization, setOrganization] = useState(preferences?.organization ?? '');
   const [role, setRole] = useState(preferences?.role ?? '');
   const [settings, setSettings] = useState<AppSettings | null>(null);
 
   useEffect(() => {
-    const t = window.setTimeout(() => setSettings(readSettings()), 0);
+    const t = window.setTimeout(() => {
+      setSettings(readSettings());
+      setDisplayNameInput((prev) => prev || user?.display_name || google?.name || '');
+    }, 0);
     return () => window.clearTimeout(t);
-  }, []);
+  }, [user?.display_name, google?.name]);
 
   const update = (patch: Partial<AppSettings>) => {
     setSettings(saveSettings(patch));
     toast({ variant: 'success', title: 'Setting saved', description: 'Stored on this device.' });
   };
 
-  const name = google?.name ?? user?.display_name ?? user?.email ?? 'Researcher';
+  const name = user?.display_name ?? google?.name ?? user?.email ?? 'Researcher';
+
+  const saveDisplayName = async () => {
+    const trimmed = displayNameInput.trim();
+    if (!trimmed) {
+      toast({ variant: 'warning', title: 'Name required', description: 'Please enter a display name.' });
+      return;
+    }
+    setSavingName(true);
+    try {
+      await updateDisplayName(trimmed);
+      toast({ variant: 'success', title: 'Display name updated', description: trimmed });
+    } catch (err) {
+      toast({ variant: 'error', title: 'Could not update name', description: err instanceof Error ? err.message : 'Request failed' });
+    } finally {
+      setSavingName(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-4xl px-6 py-6">
@@ -66,6 +88,21 @@ export default function SettingsPage() {
                 Edit research profile
               </Button>
             </div>
+          </div>
+          <div className="mt-4 flex flex-wrap items-end gap-3 border-t border-line pt-4">
+            <div className="min-w-56 flex-1">
+              <Field label="Display name" htmlFor="s-display-name">
+                <Input
+                  id="s-display-name"
+                  value={displayNameInput}
+                  onChange={(e) => setDisplayNameInput(e.target.value)}
+                  placeholder="Your display name"
+                />
+              </Field>
+            </div>
+            <Button variant="primary" size="sm" loading={savingName} onClick={() => void saveDisplayName()}>
+              Save name
+            </Button>
           </div>
         </Panel>
 

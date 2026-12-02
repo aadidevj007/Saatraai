@@ -46,6 +46,7 @@ export interface AuthContextValue {
   signInWithGoogle: (credential: string) => Promise<void>;
   signOut: (options?: { notify?: boolean }) => void;
   completeProfile: (prefs: UserPreferences) => void;
+  updateDisplayName: (displayName: string) => Promise<User>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -148,6 +149,12 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setNeedsProfile(false);
   }, []);
 
+  const updateDisplayName = useCallback(async (displayName: string) => {
+    const updated = await authApi.updateMe(displayName.trim());
+    setUser(updated);
+    return updated;
+  }, []);
+
   const value = useMemo<AuthContextValue>(
     () => ({
       status,
@@ -160,8 +167,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       signInWithGoogle,
       signOut,
       completeProfile,
+      updateDisplayName,
     }),
-    [status, user, google, preferences, needsProfile, error, signInWithGoogle, signOut, completeProfile],
+    [status, user, google, preferences, needsProfile, error, signInWithGoogle, signOut, completeProfile, updateDisplayName],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

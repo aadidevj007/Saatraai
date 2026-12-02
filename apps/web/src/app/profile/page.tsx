@@ -13,8 +13,9 @@ import { formatDateTime } from '@/lib/utils';
 
 export default function ProfileSetupPage() {
   const router = useRouter();
-  const { status, user, google, needsProfile, completeProfile, preferences } = useAuth();
+  const { status, user, google, needsProfile, completeProfile, updateDisplayName, preferences } = useAuth();
 
+  const [displayNameInput, setDisplayNameInput] = useState(user?.display_name ?? google?.name ?? '');
   const [interest, setInterest] = useState(preferences?.research_interest ?? '');
   const [organization, setOrganization] = useState(preferences?.organization ?? '');
   const [role, setRole] = useState(preferences?.role ?? '');
@@ -32,10 +33,14 @@ export default function ProfileSetupPage() {
     );
   }
 
-  const name = google?.name ?? user?.display_name ?? user?.email ?? 'Researcher';
+  const name = user?.display_name ?? google?.name ?? user?.email ?? 'Researcher';
 
-  const submit = (e: FormEvent) => {
+  const submit = async (e: FormEvent) => {
     e.preventDefault();
+    const trimmed = displayNameInput.trim();
+    if (trimmed && trimmed !== user?.display_name) {
+      await updateDisplayName(trimmed).catch(() => null);
+    }
     completeProfile({
       research_interest: interest.trim() || undefined,
       organization: organization.trim() || undefined,
@@ -68,6 +73,15 @@ export default function ProfileSetupPage() {
             <p className="text-[12.5px] leading-relaxed text-ink-dim">
               Tell us a bit about your focus if you’d like — it’s optional and saved only in this browser.
             </p>
+
+            <Field label="Display name" htmlFor="p-display-name">
+              <Input
+                id="p-display-name"
+                value={displayNameInput}
+                onChange={(e) => setDisplayNameInput(e.target.value)}
+                placeholder="Your display name"
+              />
+            </Field>
 
             <Field label="Research interest" htmlFor="interest">
               <div className="relative">

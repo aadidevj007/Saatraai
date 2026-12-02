@@ -63,7 +63,7 @@ export function Sidebar({
   const router = useRouter();
   const { user, google, signOut } = useAuth();
 
-  const displayName = google?.name ?? user?.display_name ?? user?.email ?? 'Account';
+  const displayName = user?.display_name ?? google?.name ?? user?.email ?? 'Account';
   const compact = collapsed && !mobileOpen;
 
   return (

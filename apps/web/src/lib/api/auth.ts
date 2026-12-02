@@ -105,6 +105,13 @@ export const authApi = {
     return apiRequest<User | null>('/users/me', { nullOn404: true });
   },
 
+  async updateMe(displayName: string): Promise<User> {
+    return apiRequest<User>('/users/me', {
+      method: 'PATCH',
+      body: { display_name: displayName },
+    });
+  },
+
   async register(email: string, password: string, displayName?: string): Promise<User> {
     return apiRequest<User>('/auth/register', {
       method: 'POST',

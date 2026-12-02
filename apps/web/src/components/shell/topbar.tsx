@@ -38,7 +38,7 @@ export function TopBar({ apiOnline, mobileNavOpen, mobileNavTrigger, onOpenPalet
   const [bellOpen, setBellOpen] = useState(false);
 
   const segments = pathname.split('/').filter(Boolean);
-  const displayName = google?.name ?? user?.display_name ?? user?.email ?? 'Account';
+  const displayName = user?.display_name ?? google?.name ?? user?.email ?? 'Account';
   const isInvestigation = segments[0] === 'investigations' && segments.length > 1 && segments[1] !== 'new';
 
   return (

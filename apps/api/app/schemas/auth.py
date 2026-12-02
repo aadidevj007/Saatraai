@@ -36,6 +36,18 @@ class UserResponse(BaseModel):
     display_name: str | None
 
 
+class UserUpdateRequest(BaseModel):
+    display_name: str = Field(min_length=1, max_length=255)
+
+    @field_validator("display_name")
+    @classmethod
+    def normalize_display_name(cls, value: str) -> str:
+        trimmed = value.strip()
+        if not trimmed:
+            raise ValueError("display_name must not be blank")
+        return trimmed
+
+
 class TokenResponse(BaseModel):
     access_token: str
     refresh_token: str

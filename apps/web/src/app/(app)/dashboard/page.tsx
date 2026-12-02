@@ -86,7 +86,7 @@ export default function DashboardPage() {
   const { user, google, preferences } = useAuth();
   const [quickQuestion, setQuickQuestion] = useState('');
 
-  const fullName = google?.name ?? user?.display_name ?? user?.email ?? 'there';
+  const fullName = user?.display_name ?? google?.name ?? user?.email ?? 'there';
   const firstName = fullName.split(/[@\s]+/)[0] || fullName;
 
   const investigationsQuery = useInvestigations({ page: 1, page_size: 20 });
