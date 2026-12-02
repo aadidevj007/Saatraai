@@ -167,6 +167,7 @@ SAATRAAI/
 
 Fresh screenshots captured directly from the live production deployment at [saatraai.vercel.app](https://saatraai.vercel.app/):
 
+### Public Liquid Glass Experience
 | Liquid Glass Space Landing Page | Liquid Glass Google Sign-In |
 |:---:|:---:|
 | ![Landing Page](docs/qa/screenshots/landing.png) | ![Google Sign-In](docs/qa/screenshots/sign_in.png) |
@@ -179,9 +180,18 @@ Fresh screenshots captured directly from the live production deployment at [saat
 |:---:|:---:|
 | ![Use Cases](docs/qa/screenshots/use_cases.png) | ![Technology](docs/qa/screenshots/technology.png) |
 
-| Owner-Only Admin Console Login | Interactive Evidence Graph |
+### Signed-In Workspace & Owner Admin Console
+| Investigation Dashboard | Autonomous Corpus Investigation Wizard |
 |:---:|:---:|
-| ![Admin Login](docs/qa/screenshots/admin_login.png) | ![Evidence Graph](docs/qa/screenshots/graph.png) |
+| ![Dashboard](docs/qa/screenshots/dashboard.png) | ![New Investigation](docs/qa/screenshots/investigation_new.png) |
+
+| Temporal Aura & Open-Meteo ERA5 Rainfall | Interactive Evidence Graph DAG |
+|:---:|:---:|
+| ![Live Earth Data](docs/qa/screenshots/earth_intelligence.png) | ![Evidence Graph](docs/qa/screenshots/graph.png) |
+
+| Owner-Only Admin Console Login | Admin Console (Service Health & Model Registry) |
+|:---:|:---:|
+| ![Admin Login](docs/qa/screenshots/admin_login.png) | ![Admin Dashboard](docs/qa/screenshots/admin_dashboard.png) |
 
 ---
 
