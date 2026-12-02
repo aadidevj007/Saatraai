@@ -108,15 +108,15 @@ export function MapPanel({ region, extractedLocations, images, evidence, selecte
     if (!map.getSource('ws-place-labels-src')) {
       map.addSource('ws-place-labels-src', {
         type: 'raster',
-        tiles: ['https://basemaps.cartocdn.com/light_only_labels/{z}/{x}/{y}.png'],
+        tiles: ['https://server.arcgisonline.com/ArcGIS/rest/services/Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}'],
         tileSize: 256,
-        attribution: '© OpenStreetMap · © CARTO',
+        attribution: '© Esri',
       });
       map.addLayer({
         id: 'ws-place-labels:raster',
         type: 'raster',
         source: 'ws-place-labels-src',
-        paint: { 'raster-opacity': 0.92 },
+        paint: { 'raster-opacity': 0.95 },
       });
     }
 
