@@ -53,10 +53,20 @@ const EDGE_COLOR: Record<string, string> = {
   ASSOCIATED_WITH: DESIGN_COLORS.neutral,
 };
 
-const COL_WIDTH = 240;
-const ROW_HEIGHT = 110;
-const NODE_W = 200;
-const NODE_H = 72;
+const COL_WIDTH = 315;
+const ROW_HEIGHT = 178;
+const NODE_W = 265;
+const NODE_H = 154;
+
+const STEP_HEADER: Record<GraphNode['type'], { step: string; title: string; color: string; bg: string }> = {
+  question: { step: 'STEP 1', title: 'QUERY & SCOPE', color: '#2563eb', bg: '#eff6ff' },
+  dataset: { step: 'STEP 2A', title: 'DATASETS & SCENES', color: '#d97706', bg: '#fffbeb' },
+  analysis: { step: 'STEP 2B', title: 'SPECIALIZED ANALYSIS', color: '#7c3aed', bg: '#f5f3ff' },
+  model: { step: 'STEP 2C', title: 'MODELS & TOOLS', color: '#0284c7', bg: '#f0f9ff' },
+  evidence: { step: 'STEP 3', title: 'EVIDENCE & PROVENANCE', color: '#ea580c', bg: '#fff7ed' },
+  hypothesis: { step: 'STEP 4', title: 'HYPOTHESIS EVALUATION', color: '#0891b2', bg: '#ecfeff' },
+  conclusion: { step: 'STEP 5', title: 'BALANCE & CONCLUSION', color: '#059669', bg: '#ecfdf5' },
+};
 
 export default function EvidenceGraphPage() {
   const router = useRouter();
@@ -123,8 +133,8 @@ export default function EvidenceGraphPage() {
     });
 
     const width = 80 + COLUMN_ORDER.length * COL_WIDTH;
-    const height = Math.max(200, maxRows * ROW_HEIGHT + 80);
-    return { positions, width, height };
+    const height = Math.max(280, maxRows * ROW_HEIGHT + 120);
+    return { positions, width, height, columns };
   }, [graph]);
 
   const nodeById = useMemo(() => new Map(graph.nodes.map((n) => [n.id, n])), [graph]);
@@ -146,11 +156,11 @@ export default function EvidenceGraphPage() {
     }
     if (!Number.isFinite(minX)) return;
     const padX = 60;
-    const padY = 50;
-    const w = Math.max(700, maxX - minX + padX * 2);
-    const h = Math.max(420, maxY - minY + padY * 2);
+    const padY = 86;
+    const w = Math.max(920, maxX - minX + padX * 2);
+    const h = Math.max(520, maxY - minY + padY + 40);
     const t = window.setTimeout(() => {
-      setViewBox({ x: minX - padX, y: minY - padY, w, h });
+      setViewBox({ x: minX - padX, y: Math.min(0, minY - padY), w, h });
     }, 0);
     return () => window.clearTimeout(t);
   }, [graph.nodes, layout.positions]);
@@ -327,15 +337,15 @@ export default function EvidenceGraphPage() {
       ) : (
         <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
           {/* graph canvas */}
-          <Panel className="relative h-[460px] overflow-hidden lg:h-[520px]" bodyClassName="h-full p-0">
+          <Panel className="relative h-[540px] overflow-hidden lg:h-[600px]" bodyClassName="h-full p-0">
             <svg
               className="h-full w-full cursor-grab active:cursor-grabbing"
               viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
               onWheel={(e) => {
                 const factor = e.deltaY > 0 ? 1.1 : 0.9;
                 setViewBox((v) => {
-                  const w = Math.min(2400, Math.max(400, v.w * factor));
-                  const h = Math.min(1600, Math.max(240, v.h * factor));
+                  const w = Math.min(3200, Math.max(480, v.w * factor));
+                  const h = Math.min(2200, Math.max(280, v.h * factor));
                   return { ...v, w, h };
                 });
               }}
@@ -358,23 +368,34 @@ export default function EvidenceGraphPage() {
                 <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                   <path d="M 0 0 L 10 5 L 0 10 z" fill={DESIGN_COLORS.neutral} />
                 </marker>
-                {/* glow filter for active nodes */}
-                <filter id="node-glow" x="-20%" y="-20%" width="140%" height="140%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="4" floodColor="#0b0c10" floodOpacity="0.5" />
-                </filter>
-                <filter id="node-glow-active" x="-30%" y="-30%" width="160%" height="160%">
-                  <feDropShadow dx="0" dy="0" stdDeviation="8" floodColor="#0b0c10" floodOpacity="0.9" />
-                </filter>
-                {/* gradient fills per type */}
-                {Object.entries(TYPE_STYLE).map(([type, style]) => (
-                  <linearGradient key={type} id={`grad-${type}`} x1="0" y1="0" x2="1" y2="1">
-                    <stop offset="0%" stopColor={style.color} stopOpacity="0.08" />
-                    <stop offset="100%" stopColor={style.color} stopOpacity="0.03" />
-                  </linearGradient>
-                ))}
               </defs>
 
-              {/* edges */}
+              {/* Step header badges above populated columns */}
+              <g>
+                {COLUMN_ORDER.map((type, colIndex) => {
+                  const list = layout.columns.get(type) ?? [];
+                  if (list.length === 0) return null;
+                  const hdr = STEP_HEADER[type];
+                  const x = 40 + colIndex * COL_WIDTH;
+                  return (
+                    <foreignObject key={`hdr-${type}`} x={x} y={-48} width={NODE_W} height={46}>
+                      <div
+                        className="flex h-full flex-col justify-center rounded-lg border-2 px-3 py-1 text-center shadow-xs"
+                        style={{ borderColor: hdr.color, backgroundColor: hdr.bg }}
+                      >
+                        <div className="font-mono text-[9px] font-bold tracking-[0.16em]" style={{ color: hdr.color }}>
+                          {hdr.step}
+                        </div>
+                        <div className="truncate text-[11px] font-bold tracking-wide text-slate-900">
+                          {hdr.title}
+                        </div>
+                      </div>
+                    </foreignObject>
+                  );
+                })}
+              </g>
+
+              {/* orthogonal elbow edges */}
               <g>
                 {graph.edges.map((edge) => {
                   const from = layout.positions.get(edge.source);
@@ -384,15 +405,15 @@ export default function EvidenceGraphPage() {
                   const y1 = from.y + NODE_H / 2;
                   const x2 = to.x;
                   const y2 = to.y + NODE_H / 2;
-                  const dx = Math.max(40, Math.abs(x2 - x1) / 2);
+                  const mx = x1 + (x2 - x1) / 2;
                   return (
                     <path
                       key={edge.id}
-                      d={`M ${x1} ${y1} C ${x1 + dx} ${y1}, ${x2 - dx} ${y2}, ${x2} ${y2}`}
+                      d={`M ${x1} ${y1} L ${mx} ${y1} L ${mx} ${y2} L ${x2} ${y2}`}
                       fill="none"
                       stroke={EDGE_COLOR[edge.type] ?? DESIGN_COLORS.neutral}
-                      strokeWidth={edge.type === 'SUPPORTS' || edge.type === 'CONCLUDES' ? 2 : 1.6}
-                      strokeOpacity={0.7}
+                      strokeWidth={edge.type === 'SUPPORTS' || edge.type === 'CONCLUDES' ? 2.2 : 1.7}
+                      strokeOpacity={0.78}
                       strokeDasharray={edge.type === 'CONTRADICTS' ? '6 4' : undefined}
                       markerEnd="url(#arrow)"
                     >
@@ -402,54 +423,96 @@ export default function EvidenceGraphPage() {
                 })}
               </g>
 
-              {/* nodes */}
+              {/* detailed structured decision-tree cards */}
               <g>
                 {graph.nodes.map((node) => {
                   const pos = layout.positions.get(node.id);
                   if (!pos) return null;
                   const style = TYPE_STYLE[node.type];
+                  const hdr = STEP_HEADER[node.type];
                   const active = activeNode?.id === node.id;
+                  const evRecord = node.type === 'evidence'
+                    ? model.evidence.find((e) => `ev-${e.id}` === node.id || e.summary === node.label)
+                    : undefined;
+                  const locs = bundle.config?.extractedLocations ?? bundle.investigation?.configuration?.extracted_locations ?? [];
+                  const supportingCount = model.evidence.filter((e) => e.polarity === 'supporting').length;
+                  const contradictingCount = model.evidence.filter((e) => e.polarity === 'contradicting').length;
+                  const coords = evRecord && Array.isArray(evRecord.provenance?.coordinates) && evRecord.provenance.coordinates.length === 2
+                    ? `${Number(evRecord.provenance.coordinates[1]).toFixed(2)}°N, ${Number(evRecord.provenance.coordinates[0]).toFixed(2)}°E`
+                    : null;
+
                   return (
-                    <g
+                    <foreignObject
                       key={node.id}
-                      transform={`translate(${pos.x}, ${pos.y})`}
+                      x={pos.x}
+                      y={pos.y}
+                      width={NODE_W}
+                      height={NODE_H}
                       onPointerUp={(e) => {
                         e.stopPropagation();
                         setActiveNode(node);
                       }}
-                      className="cursor-pointer"
-                      style={{ filter: active ? 'drop-shadow(0 0 8px rgba(11,12,16,0.7))' : 'drop-shadow(0 2px 6px rgba(11,12,16,0.12))' }}
+                      className="cursor-pointer overflow-visible"
                     >
-                      {/* background card */}
-                      <rect
-                        width={NODE_W}
-                        height={NODE_H}
-                        rx={14}
-                        fill={active ? '#0b0c10' : `url(#grad-${node.type})`}
-                        stroke={active ? '#0b0c10' : style.color}
-                        strokeWidth={active ? 2 : 1.2}
-                        strokeOpacity={active ? 1 : 0.5}
-                      />
-                      {/* white base under gradient */}
-                      {!active && <rect width={NODE_W} height={NODE_H} rx={14} fill="#ffffff" fillOpacity={0.92} />}
-                      {/* gradient overlay */}
-                      {!active && <rect width={NODE_W} height={NODE_H} rx={14} fill={`url(#grad-${node.type})`} />}
-                      {/* colored left accent */}
-                      <rect width={5} height={NODE_H} rx={3} fill={style.color} fillOpacity={active ? 0.7 : 1} />
-                      {/* type label */}
-                      <text x={16} y={24} fontSize={9.5} fill={active ? '#a1a1aa' : style.color} fontFamily="IBM Plex Mono, monospace" letterSpacing={1.2} fontWeight={600}>
-                        {style.label.toUpperCase()}
-                      </text>
-                      {/* main label */}
-                      <text x={16} y={44} fontSize={12} fontWeight={600} fill={active ? '#ffffff' : '#0b0c10'}>
-                        {truncate(node.label, 24)}
-                      </text>
-                      {node.detail && (
-                        <text x={16} y={62} fontSize={10} fill={active ? '#a1a1aa' : '#52525b'} fontFamily="DM Mono, monospace">
-                          {truncate(node.detail, 28)}
-                        </text>
-                      )}
-                    </g>
+                      <div
+                        className={cn(
+                          'flex h-full flex-col justify-between rounded-xl border-2 bg-white p-2.5 shadow-sm transition-all',
+                          active ? 'ring-2 ring-slate-900 shadow-md' : 'hover:shadow-md',
+                        )}
+                        style={{ borderColor: active ? '#0b0c10' : hdr.color }}
+                      >
+                        <div>
+                          <div className="flex items-center justify-between gap-1.5 border-b pb-1" style={{ borderColor: `${hdr.color}30` }}>
+                            <span className="font-mono text-[9px] font-bold uppercase tracking-wider" style={{ color: hdr.color }}>
+                              {style.label}
+                            </span>
+                            {node.polarity && (
+                              <span className={cn(
+                                'rounded px-1.5 py-0.5 font-mono text-[8.5px] font-semibold uppercase',
+                                node.polarity === 'supporting' ? 'bg-emerald-50 text-emerald-700' :
+                                node.polarity === 'contradicting' ? 'bg-rose-50 text-rose-700' :
+                                'bg-slate-100 text-slate-600',
+                              )}>
+                                {node.polarity}
+                              </span>
+                            )}
+                          </div>
+                          <p className="mt-1.5 line-clamp-3 text-[11px] font-semibold leading-snug text-slate-900">
+                            {node.label}
+                          </p>
+                        </div>
+
+                        <div className="mt-1.5 space-y-0.5 border-t border-slate-100 pt-1 text-[9.5px] leading-tight text-slate-600">
+                          {node.type === 'question' && (
+                            <>
+                              <div>(1) Places: {locs.slice(0, 3).map((l) => l.name).join(', ') || bundle.config?.region?.name || 'ROI'}</div>
+                              <div>(2) Window: {bundle.config?.timeRange ? `${bundle.config.timeRange.start} → ${bundle.config.timeRange.end}` : '—'}</div>
+                            </>
+                          )}
+                          {node.type === 'evidence' && (
+                            <>
+                              <div>(1) Source: {typeof evRecord?.provenance?.source === 'string' ? evRecord.provenance.source : 'Corpus / Analysis'}</div>
+                              <div>(2) {coords ? `Coords: ${coords}` : 'Textual / Temporal attribution'}</div>
+                            </>
+                          )}
+                          {node.type === 'hypothesis' && (
+                            <>
+                              <div>(1) Status: {node.detail ?? 'proposed'}</div>
+                              <div>(2) Supporting {supportingCount} · Conflicting {contradictingCount}</div>
+                            </>
+                          )}
+                          {node.type === 'conclusion' && (
+                            <>
+                              <div>(1) Balance: {supportingCount} supporting vs. {contradictingCount} conflicting</div>
+                              <div>(2) Reliability: {model.confidence ? `${round(model.confidence.overall * 100)}%` : 'Pending'}</div>
+                            </>
+                          )}
+                          {(node.type === 'dataset' || node.type === 'analysis' || node.type === 'model') && node.detail && (
+                            <div>(1) {truncate(node.detail, 42)}</div>
+                          )}
+                        </div>
+                      </div>
+                    </foreignObject>
                   );
                 })}
               </g>
@@ -467,7 +530,7 @@ export default function EvidenceGraphPage() {
           </Panel>
 
           {/* inspector */}
-          <aside className="h-[460px] lg:h-[520px]">
+          <aside className="h-[540px] lg:h-[600px]">
             <Panel title="Inspector" subtitle={activeNode ? TYPE_STYLE[activeNode.type].label : 'Investigation summary'} className="flex h-full flex-col" bodyClassName="flex-1 overflow-y-auto">
               {!activeNode ? (
                 <div className="space-y-3 text-[12.5px]">
