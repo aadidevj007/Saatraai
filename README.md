@@ -10,19 +10,20 @@
 [![Live App](https://img.shields.io/badge/Live_App-saatraai.vercel.app-0b0c10?style=for-the-badge&logo=vercel)](https://saatraai.vercel.app/)
 [![SIH26167](https://img.shields.io/badge/SIH-2026--26167-blue?style=for-the-badge&logo=satellite)](docs/evaluation/sih26167-compliance.md)
 [![Next.js](https://img.shields.io/badge/Next.js-16.3-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
+[![React](https://img.shields.io/badge/React-19-20232a?style=for-the-badge&logo=react)](https://react.dev/)
 [![FastAPI](https://img.shields.io/badge/FastAPI-0.115-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
 [![PostgreSQL](https://img.shields.io/badge/PostGIS-16--3.4-336791?style=for-the-badge&logo=postgresql)](https://postgis.net/)
-[![Three.js](https://img.shields.io/badge/Three.js-WebGL2-black?style=for-the-badge&logo=three.js)](https://threejs.org/)
+[![MapLibre GL](https://img.shields.io/badge/MapLibre_GL-3D_Terrain-396CB9?style=for-the-badge&logo=maplibre)](https://maplibre.org/)
 
 <p align="center">
   <a href="#-project-overview">Overview</a> •
+  <a href="#-team-details">Team</a> •
   <a href="#-system-architecture">Architecture</a> •
   <a href="#-investigation-flow-diagram">Flow Diagram</a> •
   <a href="#-folder-architecture">Folder Map</a> •
   <a href="#-live-visual-tour">Screenshots</a> •
   <a href="#-cloud-deployment">Deployment</a> •
-  <a href="#-local-development">Run Locally</a> •
-  <a href="#-team-details">Team</a>
+  <a href="#-local-development">Run Locally</a>
 </p>
 
 </div>
@@ -41,9 +42,24 @@
   - **Open-Meteo ERA5 Climate Archive**: Real daily precipitation and temperature time-series plotted inside every investigation, plus a **Region Watchlist & Live Anomaly Monitor** on the dashboard.
   - **AWS Earth Search STAC (`sentinel-2-l2a`)**: Live cloud-filtered Sentinel-2 scene discovery with an interactive **Before/After Swipe Curtain** and **Visual RGB Spectral Proxy** inspector.
   - **GDELT 2.0 Global News**: Live dated geospatial news articles matched to the investigation's region and time window.
-- **Claim vs. Reality Auditor & Gap Finder**: Cross-checks pasted news/social claims against real Open-Meteo ERA5 rainfall totals and date windows, and identifies exactly what missing evidence is needed to resolve inconclusive hypotheses.
-- **3D Terrain, Spatial Heatmaps & Temporal Aura**: MapLibre GL workspace with toggleable 3D elevation terrain, evidence density heatmaps, and a temporal aura timeline stacked in a vertical investigation layout.
-- **Owner-Only Admin Console (`/admin`)**: Protected by HMAC-signed session cookies (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SECRET`) for monitoring backend latency, PostgreSQL/PostGIS/Storage health, OpenRouter/GeoChat availability, and the live model registry (`/admin/models`).
+- **Claim vs. Reality Auditor & Gap Finder**: Cross-checks pasted news/social claims against real Open-Meteo ERA5 rainfall totals and date windows, and identifies exactly what missing evidence is needed to resolve inconclusive hypotheses (`What would resolve this?`).
+- **Vertical Investigation Workspace**: Stacked Pipeline & Controls → MapLibre GL Map (toggleable **3D Terrain**, **Spatial Heatmap**, ROI & scene footprints) → **Temporal Aura Timeline** → **Live Earth Data & Fact-Check** → Takeaways, Findings, Reliability & Summary, with one-click **Share Brief** and PDF/JSON/CSV/GeoJSON exports.
+- **Real & Flagged Example Investigations**: Dashboard presets demonstrating both verifiable evidence chains and flagged/contradicted claims alongside an interactive **Evidence Graph** (`/graph`).
+- **Owner-Only Admin Console (`/admin`)**: Protected by Web Crypto HMAC-signed session cookies (`ADMIN_USERNAME`, `ADMIN_PASSWORD`, `ADMIN_SECRET`) for monitoring backend latency, PostgreSQL/PostGIS/Storage health, OpenRouter/GeoChat availability, and the live model registry (`/admin/models`).
+
+---
+
+## 👥 Team Details
+
+| Name | Register Number | Email |
+|:---|:---|:---|
+| **Aadidev J** | 99230041022 | [99230041022@klu.ac.in](mailto:99230041022@klu.ac.in) |
+| **S Ganesh Kumar** | 99230041090 | [99230041090@klu.ac.in](mailto:99230041090@klu.ac.in) |
+| **K Sai Nithi** | 99230041098 | [99230041098@klu.ac.in](mailto:99230041098@klu.ac.in) |
+
+- **Repository**: [https://github.com/aadidevj007/Saatraai](https://github.com/aadidevj007/Saatraai)
+- **Live Web App**: [https://saatraai.vercel.app](https://saatraai.vercel.app/)
+- **Compliance Matrix**: [docs/evaluation/sih26167-compliance.md](docs/evaluation/sih26167-compliance.md)
 
 ---
 
@@ -121,28 +137,29 @@ sequenceDiagram
 SAATRAAI/
 ├── apps/
 │   ├── api/                              # FastAPI Backend Service (Python 3.11+)
-│   │   ├── alembic/                      # Database migration revisions & env
+│   │   ├── alembic/versions/             # 5 PostgreSQL/PostGIS Alembic migrations
 │   │   ├── app/
 │   │   │   ├── api/routes/               # auth, investigations, queries, reasoning, status, tools
 │   │   │   ├── core/                     # Settings, JWT security, OpenRouter/GeoChat config
 │   │   │   ├── db/                       # SQLAlchemy engine & session factories
 │   │   │   ├── models/                   # PostgreSQL/PostGIS ORM entities
 │   │   │   ├── schemas/                  # Pydantic v2 validation contracts
-│   │   │   └── tools/                    # Remote sensing registry & model adapters
-│   │   ├── tests/                        # Unit & integration test suite
+│   │   │   └── tools/                    # Remote sensing registry (8 registered tools) & adapters
+│   │   ├── tests/                        # 15 unit & integration test modules
 │   │   ├── Dockerfile                    # Container definition for Render deployment
-│   │   └── requirements.txt              # Production Python dependencies
+│   │   ├── requirements.txt              # Production Python dependencies
+│   │   └── README.md                     # Backend operational runbook
 │   │
-│   └── web/                              # Next.js 16 Web Application (TypeScript)
+│   └── web/                              # Next.js 16 Web Application (31 routes, TypeScript)
 │       ├── public/                       # Orbital Earth loop video, favicon, textures
 │       ├── src/
+│       │   ├── middleware.ts             # Web Crypto HMAC guard for /admin/*
 │       │   ├── app/
-│       │   │   ├── (app)/                # Protected workspace (dashboard, investigations, graph, reports)
+│       │   │   ├── (app)/                # Protected workspace (dashboard, investigations, projects, datasets, graph, reports, settings, status)
 │       │   │   ├── admin/                # Owner-only admin console (/admin, /admin/login, /admin/models)
 │       │   │   ├── api/                  # admin/auth, auth/google, backend/[...path], earth/{climate,news,stac}
 │       │   │   ├── auth/sign-in/         # Liquid-glass Google OAuth sign-in page
 │       │   │   ├── platform/, capabilities/, use-cases/, technology/
-│       │   │   ├── middleware.ts         # Web Crypto HMAC guard for /admin/*
 │       │   │   └── globals.css           # Design tokens & .home-liquid-glass theme
 │       │   ├── components/
 │       │   │   ├── landing/              # Orbital Earth backdrop, liquid glass header/footer, atlas
@@ -167,8 +184,8 @@ SAATRAAI/
 
 Fresh screenshots captured directly from the live production deployment at [saatraai.vercel.app](https://saatraai.vercel.app/):
 
-### Public Liquid Glass Experience
-| Liquid Glass Space Landing Page | Liquid Glass Google Sign-In |
+### Public Experience
+| Space Landing Page | Google Sign-In |
 |:---:|:---:|
 | ![Landing Page](docs/qa/screenshots/landing.png) | ![Google Sign-In](docs/qa/screenshots/sign_in.png) |
 
@@ -199,7 +216,7 @@ Fresh screenshots captured directly from the live production deployment at [saat
 
 ### 1. Deploy Frontend to Vercel
 
-1. Go to your **Vercel Dashboard** and click **"Add New Project"**.
+1. Go to your [Vercel Dashboard](https://vercel.com) and click **"Add New Project"**.
 2. Import `https://github.com/aadidevj007/Saatraai.git` with **Root Directory** set to `apps/web` and **Framework Preset** `Next.js`.
 3. Configure **Environment Variables** (Production):
    ```env
@@ -215,8 +232,8 @@ Fresh screenshots captured directly from the live production deployment at [saat
 
 ### 2. Deploy Backend to Render
 
-1. Open your **Render Dashboard** → **Blueprints** → **New Blueprint Instance** and connect `https://github.com/aadidevj007/Saatraai.git` (`render.yaml`).
-2. Set `JWT_SECRET`, `CORS_ORIGINS`, and `OPENROUTER_API_KEY` (for multimodal VQA & corpus extraction) in the `saatraai-api` environment variables.
+1. Open your [Render Dashboard](https://render.com) → **Blueprints** → **New Blueprint Instance** and connect `https://github.com/aadidevj007/Saatraai.git` ([render.yaml](render.yaml)).
+2. Set `JWT_SECRET`, `CORS_ORIGINS`, and `OPENROUTER_API_KEY` (for multimodal VQA & corpus extraction) in the `saatraai-api` environment variables. See [apps/api/README.md](apps/api/README.md) for backend details.
 
 ---
 
@@ -246,7 +263,7 @@ cd apps/web
 npm install
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000).
+Open `http://localhost:3000` in your browser.
 
 ### 5. Run Verification Checks
 ```bash
@@ -258,18 +275,6 @@ npm run build
 # Backend (from apps/api, with an isolated test database configured)
 python -m unittest discover -s tests -v
 ```
-
----
-
-## 👥 Team Details
-
-| Name | Register Number | Email |
-|:---|:---|:---|:---|
-| **Aadidev J** | 99230041022 | 99230041022@klu.ac.in |
-| **S Ganesh Kumar** | 99230041090 | 99230041090@klu.ac.in |
-| **K Sai Nithi** | 99230041098 | 99230041098@klu.ac.in |
-
-- **Repository**: [https://github.com/aadidevj007/Saatraai](https://github.com/aadidevj007/Saatraai)
 
 ---
 
