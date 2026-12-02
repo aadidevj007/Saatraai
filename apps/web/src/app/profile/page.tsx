@@ -20,10 +20,11 @@ export default function ProfileSetupPage() {
   const [organization, setOrganization] = useState(preferences?.organization ?? '');
   const [role, setRole] = useState(preferences?.role ?? '');
 
+  const [savedMsg, setSavedMsg] = useState(false);
+
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/sign-in');
-    if (status === 'authenticated' && !needsProfile) router.replace('/overview');
-  }, [status, needsProfile, router]);
+  }, [status, router]);
 
   if (status !== 'authenticated') {
     return (
@@ -41,12 +42,17 @@ export default function ProfileSetupPage() {
     if (trimmed && trimmed !== user?.display_name) {
       await updateDisplayName(trimmed).catch(() => null);
     }
+    const wasOnboarding = needsProfile;
     completeProfile({
       research_interest: interest.trim() || undefined,
       organization: organization.trim() || undefined,
       role: role.trim() || undefined,
     });
-    router.replace('/overview');
+    if (wasOnboarding) {
+      router.replace('/dashboard');
+    } else {
+      setSavedMsg(true);
+    }
   };
 
   return (
@@ -123,9 +129,22 @@ export default function ProfileSetupPage() {
               </Field>
             </div>
 
-            <Button type="submit" variant="primary" size="lg" className="w-full" icon={<ArrowRight className="h-4 w-4" />}>
-              Enter SAATRAAI
-            </Button>
+            {savedMsg && (
+              <div className="rounded-xl border border-success/30 bg-success/10 px-3.5 py-2.5 text-[12.5px] text-success">
+                Profile updated successfully.
+              </div>
+            )}
+
+            <div className="flex flex-wrap gap-2.5">
+              <Button type="submit" variant="primary" size="lg" className="flex-1" icon={<ArrowRight className="h-4 w-4" />}>
+                {needsProfile ? 'Enter SAATRAAI' : 'Save profile'}
+              </Button>
+              {!needsProfile && (
+                <Button type="button" variant="secondary" size="lg" onClick={() => router.push('/dashboard')}>
+                  Back to dashboard
+                </Button>
+              )}
+            </div>
           </form>
         </div>
       </PageTransition>

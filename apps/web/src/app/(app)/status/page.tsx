@@ -157,7 +157,9 @@ export default function StatusPage() {
             </div>
           ) : (
             <ul>
-              {statusQuery.data.services.map((service) => (
+              {statusQuery.data.services
+                .filter((service) => service.state !== 'not_configured')
+                .map((service) => (
                 <li
                   key={service.id}
                   className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-4 py-3 last:border-b-0"

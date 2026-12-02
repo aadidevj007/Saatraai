@@ -5,11 +5,11 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { LogOut, Radar, ShieldCheck, Trash2 } from 'lucide-react';
+import { LogOut, ShieldCheck, Trash2 } from 'lucide-react';
 
 import { Avatar } from '@/components/auth/google-sign-in';
 import { usePageTitle } from '@/components/shell/shell-context';
-import { Badge, Button, Field, Input, Panel, Segmented, StatusDot } from '@/components/ui';
+import { Badge, Button, Field, Input, Panel, Segmented } from '@/components/ui';
 import { useAuth } from '@/lib/auth/auth-context';
 import type { AnalysisDepth, EvidenceStrictness, InvestigationMode } from '@/lib/investigation-config';
 import { BASEMAP_LIST, type BasemapId } from '@/lib/map/styles';
@@ -212,18 +212,6 @@ export default function SettingsPage() {
           ) : (
             <div className="h-7 w-40 animate-pulse rounded bg-card" />
           )}
-        </Panel>
-
-        {/* providers + models */}
-        <Panel title="Data providers & models" subtitle="Active inference & Earth data integrations">
-          <div className="flex flex-wrap items-center gap-3">
-            <Link href="/models" className="flex items-center gap-2 rounded-lg border border-line-strong px-3 py-2 text-[12.5px] text-ink-dim transition-colors hover:border-primary/50 hover:text-primary">
-              <StatusDot state="degraded" /> <Radar className="h-3.5 w-3.5" /> Model registry
-            </Link>
-            <span className="text-[12px] text-ink-faint">
-              Live Sentinel-2 STAC, Open-Meteo ERA5, and Google News feeds are queried on demand per investigation.
-            </span>
-          </div>
         </Panel>
 
         {/* security */}

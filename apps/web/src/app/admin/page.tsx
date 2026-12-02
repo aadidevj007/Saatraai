@@ -124,7 +124,6 @@ export default function AdminDashboardPage() {
 
       const findSvc = (id: string) => statusData?.services?.find((s) => s.id === id);
       const orSvc = findSvc('model_openrouter');
-      const gcSvc = findSvc('model_geochat');
 
       const mapRemoteState = (svc?: { state: string }): ServiceStatus['state'] => {
         if (!svc) return status401 ? 'auth_required' : apiOnline ? 'checking' : 'offline';
@@ -158,12 +157,6 @@ export default function AdminDashboardPage() {
           name: 'OpenRouter (Corpus IE & Vision)',
           state: mapRemoteState(orSvc),
           detail: orSvc?.detail ?? (status401 ? 'Sign in with a user account on /sign-in to inspect live /status' : 'Provides VQA, grounding fallback, multimodal-vlm'),
-        },
-        {
-          key: 'geochat',
-          name: 'GeoChat (VQA / Grounding)',
-          state: gcSvc ? mapRemoteState(gcSvc) : 'not_configured',
-          detail: gcSvc?.detail ?? 'GEOCHAT_MODEL_PATH is unset — optional, OpenRouter covers fallback',
         },
       ];
 

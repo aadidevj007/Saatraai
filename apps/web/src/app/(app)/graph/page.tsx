@@ -4,7 +4,20 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
-import { ArrowRight, Waypoints } from 'lucide-react';
+import {
+  ArrowRight,
+  BarChart3,
+  BookOpen,
+  CheckCircle2,
+  ClipboardList,
+  FlaskConical,
+  GitMerge,
+  Layers,
+  Lightbulb,
+  MapPin,
+  SearchCheck,
+  Waypoints,
+} from 'lucide-react';
 
 import { usePageTitle } from '@/components/shell/shell-context';
 import { Badge, ButtonLink, EmptyState, LoadingState, Panel, Select } from '@/components/ui';
@@ -12,7 +25,7 @@ import { graphApi } from '@/lib/api';
 import type { GraphEdge, GraphNode } from '@/lib/analysis/graph';
 import { useInvestigations } from '@/lib/hooks/queries';
 import { useWorkspaceModel } from '@/lib/hooks/use-workspace-model';
-import { cn } from '@/lib/utils';
+import { cn, formatDateTime, round } from '@/lib/utils';
 import { DESIGN_COLORS } from '@/lib/design-tokens';
 
 const COLUMN_ORDER: GraphNode['type'][] = ['question', 'dataset', 'analysis', 'model', 'evidence', 'hypothesis', 'conclusion'];
@@ -147,8 +160,112 @@ export default function EvidenceGraphPage() {
 
   const investigations = investigationsQuery.data?.items ?? [];
 
+  const pipelineSteps = useMemo(() => {
+    const inv = bundle.investigation;
+    const cfg = bundle.config;
+    const qText = model.queries[0]?.text ?? cfg?.question ?? inv?.configuration?.question ?? inv?.title ?? 'Pending query';
+    const locs = cfg?.extractedLocations ?? inv?.configuration?.extracted_locations ?? [];
+    const locSummary = locs.length > 0
+      ? locs.slice(0, 4).map((l) => l.name).join(', ') + (locs.length > 4 ? ` (+${locs.length - 4})` : '')
+      : cfg?.region?.name ?? 'No locations extracted';
+    const dateWin = cfg?.timeRange ? `${cfg.timeRange.start} → ${cfg.timeRange.end}` : 'No date window';
+    const supporting = model.evidence.filter((e) => e.polarity === 'supporting').length;
+    const contradicting = model.evidence.filter((e) => e.polarity === 'contradicting').length;
+    const neutral = model.evidence.filter((e) => e.polarity === 'neutral' || e.polarity === 'insufficient').length;
+    const topConclusion = model.conclusions[0];
+
+    return [
+      {
+        step: 1,
+        title: 'Query Understanding',
+        icon: BookOpen,
+        status: model.queries.length > 0 || inv ? 'done' : 'pending',
+        detail: truncate(qText, 120),
+        meta: `${model.queries.length} query · mode ${cfg?.mode ?? 'deep'}`,
+      },
+      {
+        step: 2,
+        title: 'Location / Temporal Extraction',
+        icon: MapPin,
+        status: locs.length > 0 || cfg?.region ? 'done' : 'pending',
+        detail: `${locSummary} · Window: ${dateWin}`,
+        meta: `${locs.filter((l) => l.geocoded).length}/${locs.length} geocoded`,
+      },
+      {
+        step: 3,
+        title: 'Investigation Planning',
+        icon: ClipboardList,
+        status: cfg?.region || cfg?.timeRange ? 'done' : 'pending',
+        detail: `ROI scoped to ${cfg?.region?.name ?? 'region'} with Sentinel-2 STAC, Open-Meteo ERA5, and News verification.`,
+        meta: cfg?.region ? 'ROI active' : 'Awaiting ROI',
+      },
+      {
+        step: 4,
+        title: 'Hypothesis Generation',
+        icon: Lightbulb,
+        status: model.hypotheses.length > 0 ? 'done' : 'pending',
+        detail: model.hypotheses[0]?.statement ? truncate(model.hypotheses[0].statement, 120) : 'No hypotheses generated yet.',
+        meta: `${model.hypotheses.length} hypotheses`,
+      },
+      {
+        step: 5,
+        title: 'Evidence Planning',
+        icon: CheckCircle2,
+        status: model.hypotheses.length > 0 ? 'done' : 'pending',
+        detail: cfg?.evidencePlan?.length
+          ? truncate(cfg.evidencePlan.join(' · '), 120)
+          : 'Paired supporting + falsification checks across corpus claims, rainfall reanalysis, and imagery.',
+        meta: `${model.evidence.length} recorded`,
+      },
+      {
+        step: 6,
+        title: 'Multimodal Acquisition',
+        icon: Layers,
+        status: model.images.length > 0 || model.evidence.length > 0 ? 'done' : 'active',
+        detail: `${model.images.length} scene(s) ingested; live ERA5 rainfall, Sentinel-2 STAC & news feeds linked in workspace.`,
+        meta: `${model.images.length} scenes`,
+      },
+      {
+        step: 7,
+        title: 'Specialized Analysis',
+        icon: FlaskConical,
+        status: model.executions.length > 0 || model.evidence.length > 0 ? 'done' : 'pending',
+        detail: `${model.executions.length} execution run(s) recorded across corpus IE and spatial attribution.`,
+        meta: `${model.executions.length} runs`,
+      },
+      {
+        step: 8,
+        title: 'Hypothesis Testing / Fusion',
+        icon: GitMerge,
+        status: model.evidence.length > 0 ? 'done' : 'pending',
+        detail: `Fused ${supporting} supporting, ${contradicting} contradicting, and ${neutral} neutral finding(s).`,
+        meta: `${model.evidence.length} total findings`,
+      },
+      {
+        step: 9,
+        title: 'Falsification Search',
+        icon: SearchCheck,
+        status: contradicting > 0 ? 'done' : model.evidence.length > 0 ? 'active' : 'pending',
+        detail: contradicting > 0
+          ? `${contradicting} contradicting finding(s) detected and surfaced for review.`
+          : 'No contradicting corpus evidence yet — use Claim Auditor in Workspace to test against live ERA5 rainfall.',
+        meta: `${contradicting} conflicts`,
+      },
+      {
+        step: 10,
+        title: 'Confidence / Graph Generation',
+        icon: BarChart3,
+        status: model.conclusions.length > 0 || graph.nodes.length > 0 ? 'done' : 'pending',
+        detail: topConclusion
+          ? truncate(topConclusion.summary, 115)
+          : `Graph assembled with ${graph.nodes.length} nodes and ${graph.edges.length} edges.`,
+        meta: model.confidence ? `${round(model.confidence.overall * 100)}% reliability` : `${graph.nodes.length} nodes`,
+      },
+    ];
+  }, [bundle.investigation, bundle.config, model, graph.nodes.length, graph.edges.length]);
+
   return (
-    <div className="mx-auto flex h-full max-w-[1500px] flex-col px-6 py-5">
+    <div className="mx-auto flex max-w-[1500px] flex-col gap-5 px-6 py-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="flex items-center gap-2 text-[22px] font-semibold text-ink">
@@ -208,9 +325,9 @@ export default function EvidenceGraphPage() {
           />
         </div>
       ) : (
-        <div className="mt-4 flex min-h-0 flex-1 gap-4">
+        <div className="grid gap-4 lg:grid-cols-[1fr_340px]">
           {/* graph canvas */}
-          <Panel className="relative min-h-0 flex-1 overflow-hidden" bodyClassName="h-full p-0">
+          <Panel className="relative h-[460px] overflow-hidden lg:h-[520px]" bodyClassName="h-full p-0">
             <svg
               className="h-full w-full cursor-grab active:cursor-grabbing"
               viewBox={`${viewBox.x} ${viewBox.y} ${viewBox.w} ${viewBox.h}`}
@@ -350,10 +467,32 @@ export default function EvidenceGraphPage() {
           </Panel>
 
           {/* inspector */}
-          <aside className="w-72 shrink-0">
-            <Panel title="Inspector" subtitle={activeNode ? TYPE_STYLE[activeNode.type].label : 'Nothing selected'} className="h-full">
+          <aside className="h-[460px] lg:h-[520px]">
+            <Panel title="Inspector" subtitle={activeNode ? TYPE_STYLE[activeNode.type].label : 'Investigation summary'} className="flex h-full flex-col" bodyClassName="flex-1 overflow-y-auto">
               {!activeNode ? (
-                <p className="text-[12.5px] text-ink-faint">Click a node to see its label, details and connections.</p>
+                <div className="space-y-3 text-[12.5px]">
+                  <p className="text-ink-dim">Click any node on the graph to inspect its full evidence details, provenance, and connections.</p>
+                  <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
+                    <div className="rounded-lg border border-line bg-card px-2.5 py-2">
+                      <div className="text-[9.5px] uppercase text-ink-faint">Findings</div>
+                      <div className="mt-0.5 text-[15px] font-semibold text-ink">{model.evidence.length}</div>
+                    </div>
+                    <div className="rounded-lg border border-line bg-card px-2.5 py-2">
+                      <div className="text-[9.5px] uppercase text-ink-faint">Hypotheses</div>
+                      <div className="mt-0.5 text-[15px] font-semibold text-ink">{model.hypotheses.length}</div>
+                    </div>
+                    <div className="rounded-lg border border-line bg-card px-2.5 py-2">
+                      <div className="text-[9.5px] uppercase text-ink-faint">Locations</div>
+                      <div className="mt-0.5 text-[15px] font-semibold text-ink">{bundle.config?.extractedLocations?.length ?? bundle.investigation?.configuration?.extracted_locations?.length ?? 0}</div>
+                    </div>
+                    <div className="rounded-lg border border-line bg-card px-2.5 py-2">
+                      <div className="text-[9.5px] uppercase text-ink-faint">Reliability</div>
+                      <div className="mt-0.5 text-[15px] font-semibold text-ink">
+                        {model.confidence ? `${round(model.confidence.overall * 100)}%` : '—'}
+                      </div>
+                    </div>
+                  </div>
+                </div>
               ) : (
                 <div className="space-y-4">
                   <div>
@@ -403,7 +542,7 @@ export default function EvidenceGraphPage() {
       )}
 
       {/* stats bar */}
-      <div className="mt-3 flex flex-wrap items-center gap-4 border-t border-line pt-2.5 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
+      <div className="flex flex-wrap items-center gap-4 border-t border-line pt-2.5 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
         <span className={cn('flex items-center gap-1.5')}>
           <Waypoints className="h-3 w-3" /> {graph.nodes.length} nodes · {graph.edges.length} edges
         </span>
@@ -411,6 +550,103 @@ export default function EvidenceGraphPage() {
         <span>scroll to zoom · drag to pan</span>
         <span className="ml-auto">assembled from persisted records — no synthetic edges</span>
       </div>
+
+      {/* 10-step investigation pipeline breakdown */}
+      {selectedId && !bundle.isLoading && (
+        <Panel
+          title="10-Step Investigation Pipeline"
+          subtitle="End-to-end reasoning trace from query understanding to confidence & graph generation"
+        >
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+            {pipelineSteps.map((s) => {
+              const Icon = s.icon;
+              return (
+                <div
+                  key={s.step}
+                  className="flex flex-col justify-between rounded-xl border border-line bg-card p-3.5 transition-colors hover:border-line-strong"
+                >
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                        <Icon className="h-3.5 w-3.5" />
+                      </span>
+                      <Badge tone={s.status === 'done' ? 'success' : s.status === 'active' ? 'primary' : 'neutral'}>
+                        {s.status === 'done' ? 'DONE' : s.status === 'active' ? 'ACTIVE' : 'PENDING'}
+                      </Badge>
+                    </div>
+                    <div className="mt-2.5 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
+                      Step {s.step}
+                    </div>
+                    <h3 className="mt-0.5 text-[13px] font-semibold text-ink">{s.title}</h3>
+                    <p className="mt-1.5 text-[12px] leading-relaxed text-ink-dim">{s.detail}</p>
+                  </div>
+                  <div className="mt-3 border-t border-line pt-2 font-mono text-[10px] uppercase tracking-wider text-ink-faint">
+                    {s.meta}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </Panel>
+      )}
+
+      {/* Detailed Evidence Ledger */}
+      {selectedId && !bundle.isLoading && (
+        <Panel
+          title="Detailed Evidence & Findings"
+          subtitle={`${model.evidence.length} persisted evidence record(s) with full provenance, coordinates, and timestamps`}
+        >
+          {model.evidence.length === 0 ? (
+            <p className="text-[12.5px] text-ink-faint">No evidence records persisted for this investigation yet.</p>
+          ) : (
+            <div className="grid gap-3 md:grid-cols-2">
+              {model.evidence.map((ev, idx) => {
+                const coords = Array.isArray(ev.provenance?.coordinates) && ev.provenance.coordinates.length === 2
+                  ? `${Number(ev.provenance.coordinates[1]).toFixed(4)}° N, ${Number(ev.provenance.coordinates[0]).toFixed(4)}° E`
+                  : null;
+                const sourceName = typeof ev.provenance?.source === 'string'
+                  ? ev.provenance.source
+                  : typeof ev.provenance?.location === 'string'
+                    ? ev.provenance.location
+                    : 'Corpus / Analysis';
+                return (
+                  <div key={ev.id} className="rounded-xl border border-line bg-card p-3.5">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono text-[10px] uppercase tracking-wider text-ink-faint">
+                          E{idx + 1}
+                        </span>
+                        <Badge
+                          tone={
+                            ev.polarity === 'supporting'
+                              ? 'success'
+                              : ev.polarity === 'contradicting'
+                                ? 'danger'
+                                : ev.polarity === 'insufficient'
+                                  ? 'warning'
+                                  : 'neutral'
+                          }
+                        >
+                          {ev.polarity}
+                        </Badge>
+                      </div>
+                      <span className="font-mono text-[10px] text-ink-faint">
+                        {formatDateTime(ev.created_at)}
+                      </span>
+                    </div>
+                    <p className="mt-2 text-[13px] leading-relaxed text-ink">{ev.summary}</p>
+                    <div className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1 border-t border-line pt-2 font-mono text-[10px] text-ink-faint">
+                      <span>Source: {sourceName}</span>
+                      {coords && <span>Coords: {coords}</span>}
+                      {ev.source_uri && <span>URI: {ev.source_uri}</span>}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </Panel>
+      )}
     </div>
   );
 }
